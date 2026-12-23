@@ -102,7 +102,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:14px;padding:8px 10px 8px 18px;min-height:56px;border-radius:8px;background:#1d090b;color:#fff;box-shadow:0 0 0 1px #ffffff40,0 8px 30px #0006;z-index:5}
 #toast button{background:none;color:var(--bulb);padding-inline:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:640px){#add>.row{flex-wrap:wrap}#add>.row label{flex-basis:100%}#add>.row button{flex:1}.board{padding:18px}.face{min-height:210px}.filters{gap:6px}.filters select{padding-inline:6px}.more{grid-template-columns:1fr 1fr}.more label:first-child{grid-column:1/-1}.tools{grid-template-columns:1fr}li{grid-template-columns:1fr}li .b{justify-content:start}ul.p li{grid-template-columns:56px minmax(0,1fr);align-items:start}ul.p .pst{grid-row:span 2}li .b .text:first-child{padding-left:0}}
+@media(max-width:640px){#add>.row{flex-wrap:wrap}#add>.row label{flex-basis:100%}#add>.row button{flex:1 1 auto;padding-inline:12px;white-space:nowrap}.board{padding:18px}.face{min-height:210px}.filters{gap:6px}.filters select{padding-inline:6px}.more{grid-template-columns:1fr 1fr}.more label:first-child{grid-column:1/-1}.tools{grid-template-columns:1fr}li{grid-template-columns:1fr}li .b{justify-content:start}ul.p li{grid-template-columns:56px minmax(0,1fr);align-items:start}ul.p .pst{grid-row:span 2}li .b .text:first-child{padding-left:0}}
 </style></head><body>
 <div class="stage">
  <claude-header><div class="wrap bar"><h1>Movie night picker</h1></div></claude-header>
@@ -121,7 +121,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
 <p class="sr" id="say" aria-live="polite"></p>
 <main class="wrap">
  <form id="add" autocomplete="off">
-  <div class="row"><label>Add a movie<input id="aTitle" maxlength="200" required placeholder="Movie title"></label><button type="button" class="quiet" id="aFind" hidden>Look up</button><button id="aGo" disabled>Add</button></div>
+  <div class="row"><label>Add a movie<input id="aTitle" maxlength="200" required placeholder="Movie title"></label><button type="button" class="quiet" id="aFind" hidden>Look up</button><button type="button" class="quiet" id="aSeen" disabled>Already watched</button><button id="aGo" disabled>Add</button></div>
   <div class="hits" id="aHits" aria-live="polite"></div>
   <div id="aArt" hidden><div class="art"><span class="pst" id="aPst"></span><div><b>Poster</b><div class="go"><button type="button" class="quiet" id="aUp">Upload</button><button type="button" class="quiet" id="aAlt">Choose</button><button type="button" class="text" id="aNoPst" hidden>Remove</button></div></div></div>
    <input type="file" id="aFile" accept="image/*" aria-label="Poster picture" hidden><input type="hidden" id="aPoster"><input type="hidden" id="aTmdb"><input type="hidden" id="aSvc"><div class="alts" id="aAlts" aria-live="polite"></div></div>
@@ -338,7 +338,7 @@ function list(){
   const f=document.activeElement?.dataset||{},a=f.a,id=f.id;
   if($('list')._h!==out){$('list').innerHTML=out;$('list')._h=out;if(a)[...$('list').querySelectorAll('button')].find(b=>b.dataset.a===a&&b.dataset.id===id)?.focus()}
 }
-function draw(){options();marquee();list();$('aGo').disabled=$('bulkGo').disabled=!ready;lookup()}
+function draw(){options();marquee();list();$('aGo').disabled=$('aSeen').disabled=$('bulkGo').disabled=!ready;lookup()}
 const show=t=>{tab=t;list()};
 $('tWant').onclick=()=>show('want');$('tSeen').onclick=()=>show('seen');
 $('q').oninput=list;$('sort').onchange=()=>{store.set('sort.'+tab,$('sort').value);list()};
@@ -356,20 +356,32 @@ $('list').onclick=e=>{
 const same=(a,b)=>key(a.title)===key(b.title)&&(!a.year||!b.year||String(a.year)===String(b.year));
 function create(d,n=0){
   const o={status:'want',added:Date.now()-n};
-  for(const [k,v] of Object.entries(d))if(v)o[k]=k==='mins'?+v:String(v).trim();
+  for(const [k,v] of Object.entries(d))if(v)o[k]=['mins','rating','seenAt'].includes(k)?+v:String(v).trim();
   const id=col.doc().id;return {id,done:write(id,'set',o)};
 }
 const parse=s=>{const m=s.match(/^(.*\S)\s*[([](\d{4})[)\]]$/);return m?{title:m[1],year:m[2]}:{title:s}};
-$('add').onsubmit=async e=>{
-  e.preventDefault();const t=$('aTitle').value.trim();if(!t||!ready)return;if(isLink(t))return find('a');other('a');
-  const p=parse(t),d={title:p.title,director:$('aDirector').value,year:$('aYear').value||p.year,genre:$('aGenre').value,mins:$('aMins').value,where:$('aWhere').value,tmdb:$('aTmdb').value,svc:$('aSvc').value};
-  if(want().some(m=>same(m,d)))return toast(d.title+' is already on your list');
-  const old=seen().find(m=>same(m,d)),was=FORM.map(i=>[i,$(i).value]);
-  for(const [i] of was)$(i).value='';clearHits('a');checks('a');hang('a');$('aTitle').focus();tab='want';$('q').value='';
+const typed=()=>{other('a');const p=parse($('aTitle').value.trim());return {title:p.title,director:$('aDirector').value,year:$('aYear').value||p.year,genre:$('aGenre').value,mins:$('aMins').value,where:$('aWhere').value,tmdb:$('aTmdb').value,svc:$('aSvc').value}};
+const wipe=()=>{for(const i of FORM)$(i).value='';clearHits('a');checks('a');hang('a');$('q').value=''};
+// Saves what's in the add form, with anything extra for a movie already watched. Puts the form back if it fails.
+async function addTyped(d,note){
+  const was=FORM.map(i=>[i,$(i).value]);wipe();
   const redo=()=>{if(!$('aTitle').value){for(const [i,v] of was)$(i).value=v;checks('a');hang('a')}};
-  try{d.poster=await keepPic(was.find(w=>w[0]==='aPoster')[1])}catch{redo();return toast('This device is out of space for that poster')}
+  try{d.poster=await keepPic(was.find(w=>w[0]==='aPoster')[1])}catch{redo();toast('This device is out of space for that poster');return false}
   const n=create(d);
-  n.done.then(()=>toast('Added '+d.title+(old?'. You’ve watched this one before.':''),()=>write(n.id,'delete').catch(()=>{})),redo);
+  try{await n.done}catch{redo();return false}
+  toast(note,()=>write(n.id,'delete').catch(()=>{}));return true;
+}
+$('add').onsubmit=e=>{
+  e.preventDefault();const t=$('aTitle').value.trim();if(!t||!ready)return;if(isLink(t))return find('a');
+  const d=typed();
+  if(want().some(m=>same(m,d)))return toast(d.title+' is already on your list');
+  tab='want';addTyped(d,'Added '+d.title+(seen().some(m=>same(m,d))?'. You’ve watched this one before.':''));$('aTitle').focus();
+};
+$('aSeen').onclick=()=>{
+  if(!ready||!$('add').reportValidity())return;if(isLink($('aTitle').value.trim()))return find('a');
+  const d=typed(),on=want().find(m=>same(m,d));
+  if(on)open(on.id,'watch');else open(null,'new');
+  dlg.form=true;
 };
 $('bulkGo').onclick=async()=>{
   const all=$('bulk').value.split(/\r?\n/).map(s=>s.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/,'').trim().slice(0,200)).filter(Boolean).map(parse),add=[];
@@ -403,10 +415,10 @@ $('rate').onkeydown=e=>{const n={ArrowRight:stars+.25,ArrowUp:stars+.25,ArrowLef
 $('rUp').onclick=()=>rate(stars+.25);$('rDown').onclick=()=>rate(stars-.25);
 $('rNone').onclick=()=>{rate(0);$('rate').focus()};
 function open(id,mode,v){
-  const m=movies.find(x=>x.id===id);if(!m)return;
-  dlg={id,mode};const s=m.status==='seen';
-  $('dHead').textContent=mode==='watch'?'You watched '+m.title:'Edit movie';$('dYes').textContent=mode==='watch'?'Add to watched':'Save';
-  $('dInfo').hidden=mode==='watch';$('eTitle').required=mode==='edit';$('dSeen').hidden=mode==='edit'&&!s;$('eDate').required=!$('dSeen').hidden;
+  const m=mode==='new'?{title:typed().title}:movies.find(x=>x.id===id);if(!m)return;
+  const w=mode!=='edit';dlg={id,mode};const s=m.status==='seen';
+  $('dHead').textContent=w?'You watched '+m.title:'Edit movie';$('dYes').textContent=w?'Add to watched':'Save';
+  $('dInfo').hidden=w;$('eTitle').required=!w;$('dSeen').hidden=!w&&!s;$('eDate').required=!$('dSeen').hidden;
   const d=v||{eTitle:m.title,eDirector:m.director,eYear:m.year,eMins:m.mins,eGenre:m.genre,eWhere:m.where,ePoster:m.poster,eTmdb:m.tmdb,eSvc:m.svc,eNote:m.note,eDate:m.watchedOn||today()};
   for(const i of EDIT)$(i).value=d[i]??'';
   kinds(k=>$('e'+k+'Other').value='');clearHits('e');checks('e');hang('e');
@@ -415,7 +427,14 @@ function open(id,mode,v){
 }
 $('dNo').onclick=()=>$('dlg').close();$('dlg').onclose=()=>dlg=null;
 $('dForm').onsubmit=async e=>{
-  e.preventDefault();const m=movies.find(x=>x.id===dlg?.id);
+  e.preventDefault();
+  if(dlg?.mode==='new'){
+    const d={...typed(),status:'seen',seenAt:Date.now(),watchedOn:$('eDate').value,rating:stars,note:$('eNote').value.trim()},again=seen().some(m=>same(m,d));
+    $('dYes').disabled=true;const ok=await addTyped(d,d.title+' is in your watched catalog'+(again?'. You’ve watched this one before.':''));$('dYes').disabled=false;
+    if(ok){$('dlg').close();tab='seen';list()}
+    return;
+  }
+  const m=movies.find(x=>x.id===dlg?.id);
   if(!m){$('dlg').close();return toast('That movie is no longer on the list')}
   other('e');
   const w=dlg.mode==='watch',d={note:$('eNote').value.trim()};
@@ -424,7 +443,8 @@ $('dForm').onsubmit=async e=>{
   if(w)Object.assign(d,{status:'seen',seenAt:Date.now()});
   const old={...m},art=$('ePoster').value;$('dYes').disabled=true;
   if(!w&&art!==(m.poster||''))try{d.poster=await keepPic(art)}catch{$('dYes').disabled=false;return toast('This device is out of space for that poster')}
-  write(m.id,'update',d).then(()=>{$('dlg').close();toast(w?m.title+' is in your watched catalog':'Saved',restore(old));if(w&&pick===m.id){pick='';store.set('pick','')}draw()},()=>{}).finally(()=>$('dYes').disabled=false);
+  const form=dlg.form;
+  write(m.id,'update',d).then(()=>{$('dlg').close();if(form){wipe();tab='seen'}toast(w?m.title+' is in your watched catalog':'Saved',restore(old));if(w&&pick===m.id){pick='';store.set('pick','')}draw()},()=>{}).finally(()=>$('dYes').disabled=false);
 };
 
 // Movie lookup (TMDB). Only the installable app can reach other sites, so it stays hidden elsewhere.
