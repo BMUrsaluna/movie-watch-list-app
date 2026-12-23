@@ -34,6 +34,8 @@ h1{font-size:20px;font-weight:700}
 #title{font:400 clamp(34px,7.4vw,72px)/1.08 Anton,Impact,sans-serif;text-transform:uppercase;overflow-wrap:anywhere;text-wrap:balance}
 #title.long{font-size:clamp(26px,4.8vw,46px)}
 #sub{font-weight:600;color:#9b0d1b}
+#bill{align-self:center;width:130px;height:195px;box-shadow:0 0 0 4px #160506}
+@media(min-width:641px){.face.art2{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:34px;align-content:center}.face.art2 #bill{grid-row:1/3;width:156px;height:234px}.face.art2 #title{align-self:end}.face.art2 #sub{align-self:start}}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:30px}
 .acts button{min-height:52px;font-size:18px;padding-inline:26px}
 #pick{background:var(--bulb);color:#2a0407}
@@ -49,7 +51,16 @@ main{padding-block:28px 90px}
 .checks label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:400;cursor:pointer;overflow-wrap:anywhere}
 .checks input{flex:none;width:20px;height:20px;min-height:0;margin:0;accent-color:var(--btn);cursor:pointer}
 .other{max-width:300px;margin-top:4px}
-.more{display:grid;grid-template-columns:minmax(0,1.2fr) 80px 90px minmax(0,1fr);gap:10px}
+.group summary{color:var(--ink);font-size:14px;max-width:100%;padding-block:10px}.group summary span{color:var(--red)}
+.pst{position:relative;flex:none;display:grid;place-items:center;width:56px;height:84px;border-radius:4px;overflow:hidden;background:#6d0812;color:#f3c9cc;font:400 26px/1 Anton,Impact,sans-serif;text-transform:uppercase}
+.pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art{display:flex;gap:14px;align-items:center}.art .pst{width:72px;height:108px}.art b{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.art .go{gap:8px}
+.alts{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;max-height:260px;overflow-y:auto;padding:4px}.alts:empty{display:none}
+.alts button{padding:0;aspect-ratio:2/3;overflow:hidden;background:var(--line)}.alts button[aria-pressed=true]{outline:3px solid var(--red)}
+.alts img{display:block;width:100%;height:100%;object-fit:cover}.alts p{grid-column:1/-1;color:var(--soft)}
+ul.p li{grid-template-columns:56px minmax(0,1fr) auto}
+.more{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:10px}
 details summary{cursor:pointer;font-weight:600;color:var(--red);padding-block:8px;width:fit-content}
 details>div{display:grid;gap:10px;justify-items:start}
 .tabs{display:flex;gap:24px;margin-top:26px;border-bottom:2px solid var(--line)}
@@ -91,13 +102,13 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:14px;padding:8px 10px 8px 18px;min-height:56px;border-radius:8px;background:#1d090b;color:#fff;box-shadow:0 0 0 1px #ffffff40,0 8px 30px #0006;z-index:5}
 #toast button{background:none;color:var(--bulb);padding-inline:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:640px){#add>.row{flex-wrap:wrap}#add>.row label{flex-basis:100%}#add>.row button{flex:1}.board{padding:18px}.face{min-height:210px}.filters{gap:6px}.filters select{padding-inline:6px}.more{grid-template-columns:1fr 1fr}.more label:first-child,.more label:last-child{grid-column:1/-1}.tools{grid-template-columns:1fr}li{grid-template-columns:1fr}li .b{justify-content:start}li .b .text:first-child{padding-left:0}}
+@media(max-width:640px){#add>.row{flex-wrap:wrap}#add>.row label{flex-basis:100%}#add>.row button{flex:1}.board{padding:18px}.face{min-height:210px}.filters{gap:6px}.filters select{padding-inline:6px}.more{grid-template-columns:1fr 1fr}.more label:first-child{grid-column:1/-1}.tools{grid-template-columns:1fr}li{grid-template-columns:1fr}li .b{justify-content:start}ul.p li{grid-template-columns:56px minmax(0,1fr);align-items:start}ul.p .pst{grid-row:span 2}li .b .text:first-child{padding-left:0}}
 </style></head><body>
 <div class="stage">
  <claude-header><div class="wrap bar"><h1>Movie night picker</h1></div></claude-header>
  <div class="val"></div>
  <div class="wrap">
-  <div class="board"><div class="face"><p id="title">What are we watching?</p><p id="sub">Opening your list…</p></div></div>
+  <div class="board"><div class="face" id="face"><span class="pst" id="bill" hidden></span><p id="title">What are we watching?</p><p id="sub">Opening your list…</p></div></div>
   <div class="acts"><button id="pick" disabled>Pick a movie</button><button id="seen" hidden>Mark as watched</button></div>
   <div class="filters">
    <label>Genre<select id="fGenre"></select></label>
@@ -112,22 +123,24 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
  <form id="add" autocomplete="off">
   <div class="row"><label>Add a movie<input id="aTitle" maxlength="200" required placeholder="Movie title"></label><button type="button" class="quiet" id="aFind" hidden>Look up</button><button id="aGo" disabled>Add</button></div>
   <div class="hits" id="aHits" aria-live="polite"></div>
+  <div id="aArt" hidden><div class="art"><span class="pst" id="aPst"></span><div><b>Poster</b><div class="go"><button type="button" class="quiet" id="aUp">Upload</button><button type="button" class="quiet" id="aAlt">Choose</button><button type="button" class="text" id="aNoPst" hidden>Remove</button></div></div></div>
+   <input type="file" id="aFile" accept="image/*" aria-label="Poster picture" hidden><input type="hidden" id="aPoster"><input type="hidden" id="aTmdb"><div class="alts" id="aAlts" aria-live="polite"></div></div>
   <div class="more">
    <label>Director<input id="aDirector" list="directors" maxlength="120"></label>
    <label>Year<input id="aYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="Four digits"></label>
    <label>Minutes<input id="aMins" type="number" min="1" max="999"></label>
-   <label>Where to watch<input id="aWhere" list="wheres" maxlength="60"></label>
   </div>
-  <fieldset><legend>Genre (tick any that fit)</legend><input type="hidden" id="aGenre"><div class="checks" id="aChecks"></div><input class="other" id="aOther" maxlength="40" placeholder="Something else" aria-label="Another genre"></fieldset>
+  <details class="group" id="aGenreBox" open><summary>Genre<span id="aGenreSum"></span></summary><input type="hidden" id="aGenre"><div class="checks" id="aGenreChecks" role="group" aria-label="Genre"></div><input class="other" id="aGenreOther" maxlength="40" placeholder="Something else" aria-label="Another genre"></details>
+  <details class="group" id="aWhereBox" open><summary>Where to watch<span id="aWhereSum"></span></summary><input type="hidden" id="aWhere"><div class="checks" id="aWhereChecks" role="group" aria-label="Where to watch"></div><input class="other" id="aWhereOther" maxlength="40" placeholder="Something else" aria-label="Another place to watch"></details>
   <details id="bulkBox"><summary>Paste a whole list</summary><div><label style="width:100%">One movie per line. A year in brackets is picked up, as in Jaws (1975).<textarea id="bulk" rows="5"></textarea></label><button type="button" id="bulkGo" disabled>Add them all</button></div></details>
-  <datalist id="directors"></datalist><datalist id="wheres"></datalist>
+  <datalist id="directors"></datalist>
  </form>
  <div class="tabs" role="tablist"><button role="tab" id="tWant" aria-controls="list">To watch</button><button role="tab" id="tSeen" aria-controls="list">Watched</button></div>
  <div id="stats" hidden></div>
  <div class="tools"><input id="q" type="search" aria-label="Search this list" placeholder="Search title, director, genre or notes"><select id="sort" aria-label="Sort"></select></div>
  <div id="list" role="tabpanel"></div>
  <section id="look" hidden><h2>Movie lookup</h2>
-  <div id="kSetup"><p>Connect TMDB, a free movie database, to fill in directors, years, lengths and genres for you.</p>
+  <div id="kSetup"><p>Connect TMDB, a free movie database, to fill in posters, directors, years, lengths and genres for you.</p>
    <ol><li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li><li>Request an API key in your <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB settings</a>.</li><li>Paste it here. It stays on this device.</li></ol>
    <div class="row"><label>TMDB API key<input id="kKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600"></label><button type="button" id="kUse">Connect</button></div></div>
   <div id="kOn" hidden><p id="lMsg" role="status"></p>
@@ -139,11 +152,13 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
  <div id="dInfo" style="display:grid;gap:14px">
   <label>Title<input id="eTitle" maxlength="200"></label>
   <button type="button" class="quiet" id="eFind" hidden>Look up details</button><div class="hits" id="eHits" aria-live="polite"></div>
+  <div id="eArt" hidden><div class="art"><span class="pst" id="ePst"></span><div><b>Poster</b><div class="go"><button type="button" class="quiet" id="eUp">Upload</button><button type="button" class="quiet" id="eAlt">Choose</button><button type="button" class="text" id="eNoPst" hidden>Remove</button></div></div></div>
+   <input type="file" id="eFile" accept="image/*" aria-label="Poster picture" hidden><input type="hidden" id="ePoster"><input type="hidden" id="eTmdb"><div class="alts" id="eAlts" aria-live="polite"></div></div>
   <label>Director<input id="eDirector" list="directors" maxlength="120"></label>
   <div class="two"><label>Year<input id="eYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="Four digits"></label><label>Minutes<input id="eMins" type="number" min="1" max="999"></label>
   </div>
-  <label>Where to watch<input id="eWhere" list="wheres" maxlength="60"></label>
-  <fieldset><legend>Genre (tick any that fit)</legend><input type="hidden" id="eGenre"><div class="checks" id="eChecks"></div><input class="other" id="eOther" maxlength="40" placeholder="Something else" aria-label="Another genre"></fieldset>
+  <details class="group" id="eGenreBox" open><summary>Genre<span id="eGenreSum"></span></summary><input type="hidden" id="eGenre"><div class="checks" id="eGenreChecks" role="group" aria-label="Genre"></div><input class="other" id="eGenreOther" maxlength="40" placeholder="Something else" aria-label="Another genre"></details>
+  <details class="group" id="eWhereBox" open><summary>Where to watch<span id="eWhereSum"></span></summary><input type="hidden" id="eWhere"><div class="checks" id="eWhereChecks" role="group" aria-label="Where to watch"></div><input class="other" id="eWhereOther" maxlength="40" placeholder="Something else" aria-label="Another place to watch"></details>
  </div>
  <div id="dSeen" style="display:grid;gap:14px">
   <label>Watched on<input id="eDate" type="date"></label>
@@ -167,17 +182,21 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const day=(s,o)=>{const d=new Date(s+'T12:00');return isNaN(d)?'No date':d.toLocaleDateString(undefined,o)};
 const len=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m';
 const key=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const FILTERS=['fGenre','fMins','fWhere'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','eNote','eDate'],ADD=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','bulk'];
+const FILTERS=['fGenre','fMins','fWhere'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','ePoster','eTmdb','eNote','eDate'],FORM=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','aPoster','aTmdb'],ADD=[...FORM,'bulk'];
 const SORTS={want:[['added','Newest added'],['old','Oldest added'],['title','Title A to Z'],['mins','Shortest first']],seen:[['date','Last watched'],['rating','Highest rated'],['title','Title A to Z']]};
 let col=null,movies=[],ready=false,tab='want',pick=store.get('pick'),spinning=false,dlg=null,stars=0,undo=null,toastT=0,problem='';
 const saved={};for(const f of FILTERS)saved[f]=store.get(f);
 const want=()=>movies.filter(m=>m.status!=='seen'),seen=()=>movies.filter(m=>m.status==='seen');
 const uniq=k=>[...new Map(movies.filter(m=>m[k]).map(m=>[key(m[k]),String(m[k])])).values()].sort((a,b)=>a.localeCompare(b));
-// A movie's genres are saved as one line, such as "Comedy, Horror"
-const BASE=['Action','Adventure','Animation','Comedy','Crime','Documentary','Drama','Family','Fantasy','Horror','Musical','Mystery','Romance','Sci-fi','Thriller','War','Western'];
-const ALIAS={'science fiction':'Sci-fi','scifi':'Sci-fi'};
-const genres=t=>[...new Map(String(t||'').split(/[,;\/]/).map(x=>x.trim()).filter(Boolean).map(x=>ALIAS[key(x)]||BASE.find(b=>key(b)===key(x))||x).map(x=>[key(x),x])).values()];
-const meta=m=>[m.director?'Directed by '+m.director:'',m.year,genres(m.genre).join(', '),m.mins?len(+m.mins):'',m.where].filter(Boolean).join(' · ');
+// Genres and places to watch are each saved as one line, such as "Comedy, Horror"
+const KINDS={
+  Genre:{prop:'genre',base:['Action','Adventure','Animation','Comedy','Crime','Documentary','Drama','Family','Fantasy','Horror','Musical','Mystery','Romance','Sci-fi','Thriller','War','Western'],
+    alias:{'science fiction':'Sci-fi','scifi':'Sci-fi'}},
+  Where:{prop:'where',base:['Netflix','Prime Video','Disney+','Hulu','HBO Max','Apple TV','Paramount+','Peacock','Tubi','YouTube','In theaters','Rent or buy','DVD or Blu-ray'],
+    alias:{'prime':'Prime Video','amazon':'Prime Video','amazon prime':'Prime Video','amazon prime video':'Prime Video','disney plus':'Disney+','hbo':'HBO Max','max':'HBO Max','apple tv plus':'Apple TV','paramount plus':'Paramount+','theater':'In theaters','theaters':'In theaters','cinema':'In theaters','dvd':'DVD or Blu-ray','blu ray':'DVD or Blu-ray'}}};
+const many=(t,k)=>[...new Map(String(t||'').split(/[,;\/]/).map(x=>x.trim()).filter(Boolean).map(x=>KINDS[k].alias[key(x)]||KINDS[k].base.find(b=>key(b)===key(x))||x).map(x=>[key(x),x])).values()];
+const genres=t=>many(t,'Genre'),places=t=>many(t,'Where');
+const meta=m=>[m.director?'Directed by '+m.director:'',m.year,genres(m.genre).join(', '),m.mins?len(+m.mins):'',places(m.where).join(', ')].filter(Boolean).join(' · ');
 
 // Saving: one write at a time per movie
 const chain={};
@@ -193,13 +212,15 @@ const body=m=>{const {id,...d}=m;return JSON.parse(JSON.stringify(d))};
 const restore=m=>()=>write(m.id,'set',body(m)).catch(()=>{});
 
 // Marquee
-const pool=()=>want().filter(m=>(!saved.fGenre||genres(m.genre).some(g=>key(g)===saved.fGenre))&&(!saved.fMins||(m.mins&&+m.mins<=+saved.fMins))&&(!saved.fWhere||key(m.where||'')===saved.fWhere));
-function face(t,s){$('title').textContent=t;$('title').className=t.length>26?'long':'';$('sub').textContent=s}
+const pool=()=>want().filter(m=>(!saved.fGenre||genres(m.genre).some(g=>key(g)===saved.fGenre))&&(!saved.fMins||(m.mins&&+m.mins<=+saved.fMins))&&(!saved.fWhere||places(m.where).some(g=>key(g)===saved.fWhere)));
+function face(t,s,m){
+  const pic=m&&src(m.poster,'w342');$('bill').hidden=!pic;$('face').classList.toggle('art2',!!pic);if(pic&&$('bill')._p!==pic){$('bill').innerHTML=art(m.poster,t,'w342').replace(' loading="lazy"','');$('bill')._p=pic}
+  $('title').textContent=t;$('title').className=t.length>26?'long':'';$('sub').textContent=s}
 function marquee(){
   if(spinning)return;
   const m=want().find(x=>x.id===pick),n=pool().length;
   $('seen').hidden=!m;$('pick').textContent=m?'Pick again':'Pick a movie';$('pick').disabled=!ready||!n;
-  if(m)face(m.title,meta(m)||'Tonight’s movie');
+  if(m)face(m.title,meta(m)||'Tonight’s movie',m);
   else face('What are we watching?',problem||(!ready?'Opening your list…':want().length?'Press the button and let chance decide':'Add a few movies below to get started'));
   $('pool').textContent=!ready||!want().length?'':n?n+(n===1?' movie':' movies')+' in the draw':'Nothing on your list fits these filters';
 }
@@ -214,22 +235,64 @@ $('pick').onclick=async()=>{
   pick=m.id;store.set('pick',pick);spinning=false;marquee();$('say').textContent='Tonight’s movie: '+m.title;
 };
 $('seen').onclick=()=>open(pick,'watch');
-// Genre checkboxes: the usual ones, plus any others already used
-function checks(x){
-  const on=genres($(x+'Genre').value),all=[...new Map([...BASE,...movies.flatMap(m=>genres(m.genre)).sort((a,b)=>a.localeCompare(b)),...on].map(g=>[key(g),g])).values()];
-  const h=all.map((g,i)=>`<label><input type="checkbox" id="${x}G${i}" value="${esc(g)}">${esc(g)}</label>`).join(''),box=$(x+'Checks');
+// Checkboxes: the usual choices, plus any others already used
+const kinds=f=>Object.keys(KINDS).forEach(f);
+function checks(x){kinds(k=>{
+  const id=x+k,{prop,base}=KINDS[k],on=many($(id).value,k),all=[...new Map([...base,...movies.flatMap(m=>many(m[prop],k)).sort((a,b)=>a.localeCompare(b)),...on].map(g=>[key(g),g])).values()];
+  const h=all.map((g,i)=>`<label><input type="checkbox" id="${id}${i}" value="${esc(g)}">${esc(g).replace('Blu-ray','Blu\u2011ray')}</label>`).join(''),box=$(id+'Checks');
   if(box._h!==h){box.innerHTML=h;box._h=h}
   for(const c of box.querySelectorAll('input'))c.checked=on.some(g=>key(g)===key(c.value));
+  $(id+'Sum').textContent=on.length?': '+on.join(', '):'';
+})}
+function other(x,only){kinds(k=>{const o=$(x+k+'Other');if(only&&k!==only||!o.value.trim())return;$(x+k).value=many($(x+k).value+','+o.value,k).join(', ');o.value='';checks(x)})}
+for(const x of ['a','e'])kinds(k=>{
+  const id=x+k,box=$(id+'Box'),o=$(id+'Other');
+  box.open=store.get('shut.'+id)!=='1';box.ontoggle=()=>store.set('shut.'+id,box.open?'':'1');
+  $(id+'Checks').onchange=()=>{$(id).value=[...$(id+'Checks').querySelectorAll('input:checked')].map(c=>c.value).join(', ');checks(x)};
+  o.onchange=()=>other(x,k);o.onkeydown=e=>{if(e.key==='Enter'&&o.value.trim()){e.preventDefault();other(x,k)}};
+});
+
+// Posters: a TMDB picture is saved as its address, an uploaded one as "own:id" with the picture kept in IndexedDB
+const APP=!!window.movieStore,PIC=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/,pics=new Map();
+let base=null;
+const shelf=(mode,f)=>(base??=new Promise((ok,no)=>{const q=indexedDB.open('movie-night',1);q.onupgradeneeded=()=>q.result.createObjectStore('posters');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))
+  .then(d=>new Promise((ok,no)=>{const t=d.transaction('posters',mode),q=f(t.objectStore('posters'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)}));
+function learn(id,data){const [h,b]=data.split(','),u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));pics.set(id,{data,url:URL.createObjectURL(new Blob([u],{type:h.slice(5,-7)}))})}
+async function keepPic(v,id=crypto.randomUUID()){if(!PIC.test(v))return v;await shelf('readwrite',s=>s.put(v,id));learn(id,v);return 'own:'+id}
+const src=(v,size='w185')=>{v=String(v||'');return /^\/[\w.-]+$/.test(v)?'https://image.tmdb.org/t/p/'+size+v:v.startsWith('own:')?pics.get(v.slice(4))?.url||'':PIC.test(v)?v:''};
+const art=(v,t,size)=>esc((key(bare(t||''))||'?')[0])+(src(v,size)?`<img src="${esc(src(v,size))}" alt="" loading="lazy">`:'');
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+if(APP)(async()=>{
+  try{
+    const [k,v]=await Promise.all([shelf('readonly',s=>s.getAllKeys()),shelf('readonly',s=>s.getAll())]);
+    const used=new Set(Object.values(movieStore.read()).map(m=>m.poster));
+    k.forEach((id,i)=>{if(!used.has('own:'+id))shelf('readwrite',s=>s.delete(id)).catch(()=>{});else if(PIC.test(v[i]))learn(id,v[i])});
+    if(pics.size)draw();
+  }catch{}
+})();
+async function shrink(file){
+  const u=URL.createObjectURL(file);
+  try{
+    const i=new Image();i.src=u;await i.decode();
+    const z=Math.min(1,400/i.naturalWidth,700/i.naturalHeight),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(i.naturalWidth*z));c.height=Math.max(1,Math.round(i.naturalHeight*z));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.85);
+  }finally{URL.revokeObjectURL(u)}
 }
-function other(x){const o=$(x+'Other');if(!o.value.trim())return;$(x+'Genre').value=genres($(x+'Genre').value+','+o.value).join(', ');o.value='';checks(x)}
+function hang(x,v){if(v!==undefined)$(x+'Poster').value=v;const p=$(x+'Poster').value;$(x+'Pst').innerHTML=art(p,$(x+'Title').value);$(x+'NoPst').hidden=!p}
 for(const x of ['a','e']){
-  $(x+'Checks').onchange=()=>$(x+'Genre').value=[...$(x+'Checks').querySelectorAll('input:checked')].map(c=>c.value).join(', ');
-  $(x+'Other').onchange=()=>other(x);
-  $(x+'Other').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){e.preventDefault();other(x)}};
+  $(x+'Art').hidden=!APP;
+  $(x+'Up').onclick=()=>$(x+'File').click();
+  $(x+'File').onchange=async()=>{const f=$(x+'File').files[0];$(x+'File').value='';if(!f)return;const at=dlg;try{const v=await shrink(f);if(x==='e'&&dlg!==at)return;hang(x,v)}catch{toast('That picture couldn’t be opened. Try a JPEG or PNG.')}};
+  $(x+'NoPst').onclick=()=>hang(x,'');
+  $(x+'Title').addEventListener('input',()=>{if(x==='a')$('aTmdb').value='';hang(x)});
+  $(x+'Alt').onclick=()=>posters(x);
+  $(x+'Alts').onclick=e=>{const b=e.target.closest('button');if(!b)return;hang(x,b.dataset.p);for(const o of $(x+'Alts').children)o.setAttribute('aria-pressed',o===b)};
 }
 function options(){
   for(const [f,k,all] of [['fGenre','genre','Any genre'],['fWhere','where','Anywhere']]){
-    const o=[...new Map(want().flatMap(m=>k==='genre'?genres(m[k]):m[k]?[String(m[k])]:[]).map(x=>[key(x),x]))].sort((a,b)=>a[1].localeCompare(b[1]));
+    const o=[...new Map(want().flatMap(m=>k==='genre'?genres(m[k]):places(m[k])).map(x=>[key(x),x]))].sort((a,b)=>a[1].localeCompare(b[1]));
     if(ready&&saved[f]&&!o.some(x=>x[0]===saved[f])){saved[f]='';store.set(f,'')}
     const h='<option value="">'+all+'</option>'+o.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
     if($(f)._h!==h){$(f).innerHTML=h;$(f)._h=h}
@@ -238,7 +301,6 @@ function options(){
   $('fMins').value=saved.fMins;
   checks('a');checks('e');
   $('directors').innerHTML=uniq('director').map(x=>`<option value="${esc(x)}">`).join('');
-  $('wheres').innerHTML=uniq('where').map(x=>`<option value="${esc(x)}">`).join('');
 }
 for(const f of FILTERS)$(f).onchange=()=>{saved[f]=$(f).value;store.set(f,saved[f]);marquee()};
 
@@ -252,7 +314,7 @@ const starRow=r=>[0,1,2,3,4].map(i=>`<span class="star" style="--p:${Math.min(1,
 const item=m=>{
   const s=m.status==='seen',r=quarter(m.rating);
   const when=s&&m.watchedOn?day(m.watchedOn,{day:'numeric',month:'short',year:'numeric'}):'';
-  return `<li><div><h3>${esc(m.title)}</h3>${r?`<p class="stars" role="img" aria-label="${r} out of 5 stars">${starRow(r)}<b>${r}</b></p>`:''}<p>${esc([when,meta(m)].filter(Boolean).join(' · '))}</p>${m.note?`<p>${esc(m.note)}</p>`:''}</div>
+  return `<li>${APP?`<span class="pst">${art(m.poster,m.title)}</span>`:''}<div><h3>${esc(m.title)}</h3>${r?`<p class="stars" role="img" aria-label="${r} out of 5 stars">${starRow(r)}<b>${r}</b></p>`:''}<p>${esc([when,meta(m)].filter(Boolean).join(' · '))}</p>${m.note?`<p>${esc(m.note)}</p>`:''}</div>
   <div class="b">${btn('edit',m,'Edit')}${btn('del',m,'Delete')}${s?btn('again',m,'Watch again','quiet'):btn('watch',m,'Mark watched','quiet')}</div></li>`};
 function list(){
   const W=want(),S=seen();
@@ -270,8 +332,8 @@ function list(){
   if(!ready)out=`<p class="empty">${esc(problem||'Opening your list…')}</p>`;
   else if(!src.length)out=tab==='want'?'<p class="empty"><b>Your watch list is empty</b>Add a title above, or paste a list you already keep somewhere.</p>':'<p class="empty"><b>Nothing watched yet</b>When you mark a movie as watched, it’s kept here with the date, your rating and your notes.</p>';
   else if(!rows.length)out='<p class="empty">No movies match your search.</p>';
-  else if(by==='date'){let last=null;for(const m of rows){const k=m.watchedOn?day(m.watchedOn,{month:'long',year:'numeric'}):'No date';if(k!==last){out+=(last===null?'':'</ul>')+`<h2 class="month">${esc(k)}</h2><ul>`;last=k}out+=item(m)}out+='</ul>'}
-  else out='<ul>'+rows.map(item).join('')+'</ul>';
+  else if(by==='date'){let last=null;for(const m of rows){const k=m.watchedOn?day(m.watchedOn,{month:'long',year:'numeric'}):'No date';if(k!==last){out+=(last===null?'':'</ul>')+`<h2 class="month">${esc(k)}</h2><ul class="${APP?'p':''}">`;last=k}out+=item(m)}out+='</ul>'}
+  else out=`<ul class="${APP?'p':''}">`+rows.map(item).join('')+'</ul>';
   const f=document.activeElement?.dataset||{},a=f.a,id=f.id;
   if($('list')._h!==out){$('list').innerHTML=out;$('list')._h=out;if(a)[...$('list').querySelectorAll('button')].find(b=>b.dataset.a===a&&b.dataset.id===id)?.focus()}
 }
@@ -285,7 +347,7 @@ $('list').onclick=e=>{
   if(a==='edit'||a==='watch')return open(m.id,a);
   if(a==='del')return void write(m.id,'delete').then(()=>toast('Deleted '+m.title,restore(m)),()=>{});
   if(want().some(x=>same(x,m)))return toast(m.title+' is already on your list');
-  const n=create({title:m.title,director:m.director,year:m.year,genre:m.genre,mins:m.mins,where:m.where});
+  const n=create({title:m.title,director:m.director,year:m.year,genre:m.genre,mins:m.mins,where:m.where,poster:m.poster,tmdb:m.tmdb});
   n.done.then(()=>toast(m.title+' is back on your list. The watched entry stays here.',()=>write(n.id,'delete').catch(()=>{})),()=>{});
 };
 
@@ -297,14 +359,16 @@ function create(d,n=0){
   const id=col.doc().id;return {id,done:write(id,'set',o)};
 }
 const parse=s=>{const m=s.match(/^(.*\S)\s*[([](\d{4})[)\]]$/);return m?{title:m[1],year:m[2]}:{title:s}};
-$('add').onsubmit=e=>{
+$('add').onsubmit=async e=>{
   e.preventDefault();const t=$('aTitle').value.trim();if(!t||!ready)return;if(isLink(t))return find('a');other('a');
-  const p=parse(t),d={title:p.title,director:$('aDirector').value,year:$('aYear').value||p.year,genre:$('aGenre').value,mins:$('aMins').value,where:$('aWhere').value};
+  const p=parse(t),d={title:p.title,director:$('aDirector').value,year:$('aYear').value||p.year,genre:$('aGenre').value,mins:$('aMins').value,where:$('aWhere').value,tmdb:$('aTmdb').value};
   if(want().some(m=>same(m,d)))return toast(d.title+' is already on your list');
-  const old=seen().find(m=>same(m,d)),was=ADD.slice(0,6).map(i=>[i,$(i).value]);
-  for(const [i] of was)$(i).value='';clearHits('a');checks('a');$('aTitle').focus();tab='want';$('q').value='';
+  const old=seen().find(m=>same(m,d)),was=FORM.map(i=>[i,$(i).value]);
+  for(const [i] of was)$(i).value='';clearHits('a');checks('a');hang('a');$('aTitle').focus();tab='want';$('q').value='';
+  const redo=()=>{if(!$('aTitle').value){for(const [i,v] of was)$(i).value=v;checks('a');hang('a')}};
+  try{d.poster=await keepPic(was.find(w=>w[0]==='aPoster')[1])}catch{redo();return toast('This device is out of space for that poster')}
   const n=create(d);
-  n.done.then(()=>toast('Added '+d.title+(old?'. You’ve watched this one before.':''),()=>write(n.id,'delete').catch(()=>{})),()=>{if(!$('aTitle').value){for(const [i,v] of was)$(i).value=v;checks('a')}});
+  n.done.then(()=>toast('Added '+d.title+(old?'. You’ve watched this one before.':''),()=>write(n.id,'delete').catch(()=>{})),redo);
 };
 $('bulkGo').onclick=async()=>{
   const all=$('bulk').value.split(/\r?\n/).map(s=>s.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/,'').trim().slice(0,200)).filter(Boolean).map(parse),add=[];
@@ -342,27 +406,27 @@ function open(id,mode,v){
   dlg={id,mode};const s=m.status==='seen';
   $('dHead').textContent=mode==='watch'?'You watched '+m.title:'Edit movie';$('dYes').textContent=mode==='watch'?'Add to watched':'Save';
   $('dInfo').hidden=mode==='watch';$('eTitle').required=mode==='edit';$('dSeen').hidden=mode==='edit'&&!s;$('eDate').required=!$('dSeen').hidden;
-  const d=v||{eTitle:m.title,eDirector:m.director,eYear:m.year,eMins:m.mins,eGenre:m.genre,eWhere:m.where,eNote:m.note,eDate:m.watchedOn||today()};
+  const d=v||{eTitle:m.title,eDirector:m.director,eYear:m.year,eMins:m.mins,eGenre:m.genre,eWhere:m.where,ePoster:m.poster,eTmdb:m.tmdb,eNote:m.note,eDate:m.watchedOn||today()};
   for(const i of EDIT)$(i).value=d[i]??'';
-  $('eOther').value='';clearHits('e');checks('e');
+  kinds(k=>$('e'+k+'Other').value='');clearHits('e');checks('e');hang('e');
   $('eDate').max=today();rate(v?v.stars:+m.rating||0);
   if(!$('dlg').open)$('dlg').showModal();
 }
 $('dNo').onclick=()=>$('dlg').close();$('dlg').onclose=()=>dlg=null;
-$('dForm').onsubmit=e=>{
+$('dForm').onsubmit=async e=>{
   e.preventDefault();const m=movies.find(x=>x.id===dlg?.id);
   if(!m){$('dlg').close();return toast('That movie is no longer on the list')}
   other('e');
   const w=dlg.mode==='watch',d={note:$('eNote').value.trim()};
-  if(!w){const t=$('eTitle').value.trim();if(!t)return $('eTitle').focus();Object.assign(d,{title:t,director:$('eDirector').value.trim(),year:$('eYear').value,mins:+$('eMins').value||0,genre:genres($('eGenre').value).join(', '),where:$('eWhere').value.trim()})}
+  if(!w){const t=$('eTitle').value.trim();if(!t)return $('eTitle').focus();Object.assign(d,{title:t,director:$('eDirector').value.trim(),year:$('eYear').value,mins:+$('eMins').value||0,genre:genres($('eGenre').value).join(', '),where:places($('eWhere').value).join(', ')});if($('eTmdb').value)d.tmdb=$('eTmdb').value}
   if(w||m.status==='seen')Object.assign(d,{watchedOn:$('eDate').value,rating:stars});
   if(w)Object.assign(d,{status:'seen',seenAt:Date.now()});
-  const old={...m};$('dYes').disabled=true;
+  const old={...m},art=$('ePoster').value;$('dYes').disabled=true;
+  if(!w&&art!==(m.poster||''))try{d.poster=await keepPic(art)}catch{$('dYes').disabled=false;return toast('This device is out of space for that poster')}
   write(m.id,'update',d).then(()=>{$('dlg').close();toast(w?m.title+' is in your watched catalog':'Saved',restore(old));if(w&&pick===m.id){pick='';store.set('pick','')}draw()},()=>{}).finally(()=>$('dYes').disabled=false);
 };
 
 // Movie lookup (TMDB). Only the installable app can reach other sites, so it stays hidden elsewhere.
-const APP=!!window.movieStore;
 let tkey=APP?store.get('tmdb'):'',running=false,halt=false;
 const ids=k=>{try{return JSON.parse(store.get(k)||'[]')}catch{return []}},keep=(k,a)=>store.set(k,JSON.stringify([...new Set(a)]));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -387,7 +451,7 @@ async function search(query,year){
 async function details(id){
   const d=await tmdb('movie/'+id,{append_to_response:'credits'});
   return {title:String(d.title||''),director:(d.credits?.crew||[]).filter(c=>c.job==='Director').map(c=>c.name).join(', ').slice(0,120),
-    year:String(d.release_date||'').slice(0,4),mins:+d.runtime||0,genre:genres((d.genres||[]).map(g=>g.name).filter(g=>g!=='TV Movie').join(',')).join(', ')};
+    year:String(d.release_date||'').slice(0,4),mins:+d.runtime||0,poster:/^\/[\w.-]+$/.test(d.poster_path||'')?d.poster_path:'',genre:genres((d.genres||[]).map(g=>g.name).filter(g=>g!=='TV Movie').join(',')).join(', ')};
 }
 // The one movie a title must mean, or nothing if it could be several
 function sure(hits,title,year){
@@ -430,21 +494,34 @@ async function matchText(text,year){
 }
 function hitsHtml(hits,on){return hits.slice(0,8).map(h=>`<button type="button" data-hit="${h.id}" aria-pressed="${h.id===on}">${h.poster?`<img src="https://image.tmdb.org/t/p/w92${h.poster}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(h.title)}</b><br>${esc(h.year||'Year unknown')}</span></button>`).join('')}
 const turn={a:0,e:0,r:0};
-function clearHits(x){turn[x]++;$(x+'Hits').innerHTML=''}
+function clearHits(x){turn[x]++;$(x+'Hits').innerHTML='';$(x+'Alts').innerHTML=''}
 const say=(x,t)=>{$(x+'Hits').innerHTML=`<p>${esc(t)}</p>`};
 async function take(x,id){
   const n=++turn[x],d=await details(id);if(n!==turn[x])return;
   for(const [k,f] of [['title','Title'],['director','Director'],['year','Year'],['mins','Mins'],['genre','Genre']])$(x+f).value=d[k]||'';
-  $(x+'Other').value='';checks(x);
+  $(x+'GenreOther').value='';$(x+'Tmdb').value=id;$(x+'Alts').innerHTML='';checks(x);
+  hang(x,/^(own|data):/.test($(x+'Poster').value)?undefined:d.poster);
   for(const b of $(x+'Hits').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.hit===id);
 }
+function linked(x){
+  if(tkey)return true;
+  if(!APP)toast('Links can’t be looked up here. Type the title instead.');
+  else{if(x==='e')$('dlg').close();toast('Connect TMDB first, then try again');$('look').scrollIntoView();$('kKey').focus({preventScroll:true})}
+}
+async function posters(x){
+  const t=$(x+'Title').value.trim(),box=$(x+'Alts');if(!t)return $(x+'Title').focus();if(!linked(x))return;
+  const n=++turn[x],note=t=>box.innerHTML=`<p>${esc(t)}</p>`;note('Looking for posters…');
+  try{
+    let id=$(x+'Tmdb').value;
+    if(!id){const {best}=await matchText(t,$(x+'Year').value);if(n!==turn[x])return;if(!best)return note('This could be more than one movie. Tap Look up and choose it first.');id=best.id}
+    const d=await tmdb('movie/'+encodeURIComponent(id)+'/images',{include_image_language:'en,null'});if(n!==turn[x])return;
+    const all=(d.posters||[]).map(p=>p.file_path).filter(p=>/^\/[\w.-]+$/.test(p||'')).slice(0,30),now=$(x+'Poster').value;
+    if(!all.length)return note('TMDB has no posters for this one. You can upload your own.');
+    box.innerHTML=all.map((p,i)=>`<button type="button" data-p="${p}" aria-label="Poster ${i+1}" aria-pressed="${p===now}"><img src="${src(p,'w154')}" alt="" loading="lazy"></button>`).join('');
+  }catch(e){if(n===turn[x])note(e?.say||oops(e))}
+}
 async function find(x){
-  const t=$(x+'Title').value.trim();if(!t)return $(x+'Title').focus();
-  if(!tkey){
-    if(!APP)return toast('Links can’t be looked up here. Type the title instead.');
-    if(x==='e')$('dlg').close();
-    toast('Connect TMDB first, then try again');$('look').scrollIntoView();return $('kKey').focus({preventScroll:true});
-  }
+  const t=$(x+'Title').value.trim();if(!t)return $(x+'Title').focus();if(!linked(x))return;
   const n=++turn[x];say(x,'Looking…');
   try{
     const {hits,best}=await matchText(t,$(x+'Year').value);if(n!==turn[x])return;
@@ -461,20 +538,21 @@ for(const x of ['a','e']){
 if(APP)$('aTitle').placeholder='Title or Letterboxd link';
 
 // Filling in movies already saved. Only blanks are filled; nothing typed is changed.
-const PARTS=['director','year','mins','genre'];
-const gaps=()=>{const no=new Set([...ids('unclear'),...ids('never')]);return movies.filter(m=>!m.tmdb&&!no.has(m.id)&&PARTS.some(k=>!m[k]))};
+// A poster that was removed is saved as '' and stays off; one never looked up isn't there at all.
+const PARTS=['director','year','mins','genre','poster'],blank=(m,k)=>k==='poster'?m[k]===undefined:!m[k];
+const gaps=()=>{const no=new Set([...ids('unclear'),...ids('never')]);return movies.filter(m=>m.tmdb?blank(m,'poster'):!no.has(m.id)&&PARTS.some(k=>blank(m,k)))};
 const unclear=()=>{const u=new Set(ids('unclear'));return movies.filter(m=>u.has(m.id)&&!m.tmdb)};
 async function fill(found){
   const now=movieStore.read(),out={},done={};
   for(const [id,d] of Object.entries(found)){
     if(!now[id])continue;
-    done[id]=PARTS.filter(k=>!now[id][k]&&d[k]);out[id]={...now[id],tmdb:d.tmdb};for(const k of done[id])out[id][k]=d[k];
+    done[id]=PARTS.filter(k=>blank(now[id],k)&&(d[k]||k==='poster'));out[id]={...now[id],tmdb:d.tmdb};for(const k of done[id])out[id][k]=d[k];if(!now[id].tmdb)done[id].push('tmdb');
   }
   await movieStore.merge(out);return done;
 }
 async function unfill(done){
   const now=movieStore.read(),out={};
-  for(const [id,ks] of Object.entries(done))if(now[id]){out[id]={...now[id]};for(const k of [...ks,'tmdb'])delete out[id][k]}
+  for(const [id,ks] of Object.entries(done))if(now[id]){out[id]={...now[id]};for(const k of ks)delete out[id][k]}
   try{await movieStore.merge(out)}catch{toast('That didn’t save')}
 }
 function lookup(note){
@@ -482,7 +560,7 @@ function lookup(note){
   $('look').hidden=false;$('kSetup').hidden=!!tkey;$('kOn').hidden=!tkey;
   if(running&&!note)return;
   const g=gaps().length,u=unclear().length,s=n=>n+(n===1?' movie':' movies');
-  $('lMsg').textContent=note||(!ready?'':g?s(g)+' missing a director, year, length or genre.':u?'Everything else is filled in.':movies.length?'Every movie has been looked up.':'TMDB is connected.');
+  $('lMsg').textContent=note||(!ready?'':g?s(g)+' missing a poster or other details.':u?'Everything else is filled in.':movies.length?'Every movie has been looked up.':'TMDB is connected.');
   $('lFill').textContent=running?'Stop':'Fill in missing details';$('lFill').hidden=!running&&!g;
   $('lCheck').hidden=running||!u;$('lCheck').textContent='Check '+s(u)+' I wasn’t sure about';$('kOff').hidden=running;
 }
@@ -494,8 +572,8 @@ $('lFill').onclick=async()=>{
   const worker=async()=>{
     while(todo.length&&!halt&&!bad){
       const m=todo.shift();
-      try{const {best}=await match(m.title,m.year);if(best)batch[m.id]={...await details(best.id),tmdb:best.id};else vague.push(m.id)}
-      catch(e){if(e?.kind==='other')vague.push(m.id);else{bad=e;return}}
+      try{const best=m.tmdb?{id:m.tmdb}:(await match(m.title,m.year)).best;if(best)batch[m.id]={...await details(best.id),tmdb:best.id};else vague.push(m.id)}
+      catch(e){if(e?.kind==='other'){if(!m.tmdb)vague.push(m.id)}else{bad=e;return}}
       lookup(`Looking up ${++n} of ${total}…`);
       if(Object.keys(batch).length>=12)await flush();
     }

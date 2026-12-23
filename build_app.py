@@ -26,7 +26,7 @@ r('<style>\n', '''<style>
 r('claude-header{display:block;', 'claude-header{display:block;padding-top:env(safe-area-inset-top,0px);')
 r('#toast{position:fixed;left:50%;bottom:20px;', '#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));')
 r('.wrap{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}', '.wrap{max-width:1080px;margin:auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}\n#keep{margin-top:44px}#keep p{max-width:62ch;margin-block:4px 14px;color:var(--soft)}#keep div{display:flex;flex-wrap:wrap;gap:10px}')
-r('</main>', ''' <section id="keep"><h2>Backup</h2><p id="kMsg">Your movies are saved on this device only. Save a backup now and then, and restore it here or on another device.</p>
+r('</main>', ''' <section id="keep"><h2>Backup</h2><p id="kMsg">Your movies and the posters you upload are saved on this device only. Save a backup now and then, and restore it here or on another device.</p>
   <div><button type="button" class="quiet" id="kSave">Save a backup</button><button type="button" class="quiet" id="kLoad">Restore a backup</button><input type="file" id="kFile" accept=".json,application/json" aria-label="Backup file" hidden></div></section>
 </main>''')
 r('<script>{\n', '''<script>
@@ -46,18 +46,20 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 r('draw();\n\n(async()=>{', '''draw();
 
 $('kSave').onclick=async()=>{
-  const file=new File([JSON.stringify({app:'movie-night',version:1,movies:movieStore.read()},null,1)],'movie-night-'+today()+'.json',{type:'application/json'});
+  const movies=movieStore.read(),posters={};
+  for(const m of Object.values(movies)){const id=String(m.poster||'').startsWith('own:')&&m.poster.slice(4);if(id&&pics.has(id))posters[id]=pics.get(id).data}
+  const file=new File([JSON.stringify({app:'movie-night',version:2,movies,posters},null,1)],'movie-night-'+today()+'.json',{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 };
 $('kLoad').onclick=()=>$('kFile').click();
 $('kFile').onchange=async()=>{
   const f=$('kFile').files[0];$('kFile').value='';if(!f)return;
-  let src;try{src=JSON.parse(await f.text()).movies}catch{}
+  let src,art={};try{const j=JSON.parse(await f.text());src=j.movies;art=j.posters||{}}catch{}
   const good={};
   if(src&&typeof src==='object')for(const [id,m] of Object.entries(src))if(m&&typeof m==='object'&&typeof m.title==='string'&&m.title.trim())good[id]=m;
   const n=Object.keys(good).length;if(!n)return toast('That file isn’t a movie backup');
-  try{await movieStore.merge(good);toast(`Restored ${n} ${n===1?'movie':'movies'}`)}catch{toast('This device is out of space, so nothing was restored')}
+  try{for(const m of Object.values(good)){const id=String(m.poster||'').startsWith('own:')?m.poster.slice(4):'';if(id&&!pics.has(id)&&typeof art[id]==='string')await keepPic(art[id],id)}await movieStore.merge(good);toast(`Restored ${n} ${n===1?'movie':'movies'}`)}catch{toast('This device is out of space, so nothing was restored')}
 };
 
 (async()=>{''')
