@@ -11,6 +11,8 @@ Movie night picker: a movie watch list that picks something at random and keeps 
 
     python3 build_app.py
 
-Then host the contents of `dist/` on any HTTPS web host. To try it locally, run `python3 -m http.server -d dist` and open http://localhost:8000.
+Every push to `main` builds and publishes the app to https://bmursaluna.github.io/movie-watch-list-app/ (`.github/workflows/publish.yml`). This needs Settings > Pages > Source set to GitHub Actions.
+
+To try it locally, run `python3 -m http.server -d dist` and open http://localhost:8000.
 
 Make changes in `index.html`, not in `dist/`, which is rebuilt each time and not committed. Movie lists and backup files aren't committed either.
