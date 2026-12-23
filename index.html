@@ -62,7 +62,7 @@ h1{font-size:20px;font-weight:700}
 .three #title,.three #bill{display:none!important}
 #nudge{background:var(--bulb);color:#2a0407}#nudge .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-block:8px;width:100%}#nudge p{flex:1 1 220px;font-weight:600}
 #nudge .text{color:#2a0407}
-body:not([data-page=picker],[data-page=movies]) #nudge{display:none}
+body:not([data-page=picker],[data-page=movies],[data-page=watched]) #nudge{display:none}
 li .pst{padding:0;border:0;cursor:pointer}li h3 button{min-height:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere}
 ul.p li{content-visibility:auto;contain-intrinsic-size:auto 110px}
 #mp .top{display:flex;gap:16px;align-items:start}#mp .pst{width:clamp(110px,34vw,170px);height:auto;aspect-ratio:2/3}
@@ -140,8 +140,8 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .stage{flex:1}main{width:100%}
 /* One page shows at a time; go() sets data-page */
-body:not([data-page=picker]) .stage,body[data-page=picker] main,body:not([data-page=new]) #add,body:not([data-page=movies]) #shelf,body:not([data-page=setup]) :is(#look,#mine,#lb,#keep){display:none}
-#shelf .tabs,#look{margin-top:0}
+body:not([data-page=picker]) .stage,body[data-page=picker] main,body:not([data-page=new]) #add,body:not([data-page=movies],[data-page=watched]) #shelf,body:not([data-page=setup]) :is(#look,#mine,#lb,#keep){display:none}
+#look{margin-top:0}#shelf .tabs{margin-top:20px}#lHead{font-size:28px;line-height:1.2}
 nav{background:#4d050c;border-top:1px solid #7d1a24}
 nav div{display:flex;justify-content:flex-start;gap:6px}
 nav a{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px;color:#f0c6ca;font-weight:600;text-decoration:none;border-bottom:4px solid transparent}
@@ -158,7 +158,8 @@ nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:63p
 <claude-header><div class="wrap bar"><h1>Movie night picker</h1></div></claude-header>
 <nav aria-label="Pages"><div class="wrap">
  <a href="#picker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Pick</a>
- <a href="#movies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>My movies</a>
+ <a href="#movies" id="tWant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>To watch</a>
+ <a href="#watched" id="tSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Watched</a>
  <a href="#new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</a>
  <a href="#setup" id="nSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</a>
 </div></nav>
@@ -198,9 +199,10 @@ nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:63p
   <datalist id="directors"></datalist>
  </form>
  <div id="shelf">
- <div class="tabs" role="tablist"><button role="tab" id="tWant" aria-controls="list">To watch</button><button role="tab" id="tSeen" aria-controls="list">Watched</button></div>
+ <h2 id="lHead"></h2>
  <div id="stats" hidden></div>
  <button type="button" class="quiet" id="yGo" style="margin-top:14px" hidden>Year in review</button>
+ <div class="tabs" role="tablist" id="lTabs" hidden><button role="tab" id="tRated" aria-controls="list"></button><button role="tab" id="tNone" aria-controls="list"></button></div>
  <div class="tools"><input id="q" type="search" aria-label="Search this list" placeholder="Search title, director, genre or notes"><select id="sort" aria-label="Sort"></select></div>
  <div id="list" role="tabpanel"></div>
  </div>
@@ -259,7 +261,7 @@ const len=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m';
 const key=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const FILTERS=['fGenre','fMins','fWhere','fDecade','fDirector','fMine'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','ePoster','eTmdb','eSvc','eNote','eDate'],FORM=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','aPoster','aTmdb','aSvc'],ADD=[...FORM,'bulk'];
 const SORTS={want:[['added','Newest added'],['old','Oldest added'],['title','Title A to Z'],['director','Director A to Z'],['mins','Shortest first']],seen:[['date','Last watched'],['rating','Highest rated'],['low','Lowest rated'],['title','Title A to Z'],['director','Director A to Z']]};
-let col=null,movies=[],ready=false,tab='want',pick=store.get('pick'),spinning=false,dlg=null,stars=0,undo=null,toastT=0,problem='';
+let col=null,movies=[],ready=false,tab='want',scored=store.get('scored'),pick=store.get('pick'),spinning=false,dlg=null,stars=0,undo=null,toastT=0,problem='';
 const saved={};for(const f of FILTERS)saved[f]=store.get(f);
 const want=()=>movies.filter(m=>m.status!=='seen'),seen=()=>movies.filter(m=>m.status==='seen');
 const uniq=k=>[...new Map(movies.filter(m=>m[k]).map(m=>[key(m[k]),String(m[k])])).values()].sort((a,b)=>a.localeCompare(b));
@@ -287,13 +289,15 @@ const body=m=>{const {id,...d}=m;return JSON.parse(JSON.stringify(d))};
 const restore=m=>()=>write(m.id,'set',body(m)).catch(()=>{});
 
 // Pages. The address holds the page's name, so the back button works
-const PAGES=['picker','movies','new','setup'],scrolled={};let page='picker'; // none may match an element id, or the browser scrolls to it
+const PAGES=['picker','movies','watched','new','setup'],scrolled={};let page='picker'; // none may match an element id, or the browser scrolls to it
 
 function go(){
   let p=location.hash.slice(1);if(!PAGES.includes(p)||p==='setup'&&!window.movieStore)p='picker';
   for(const a of document.querySelectorAll('nav a'))a.hash==='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   if(p===page)return;
-  scrolled[page]=scrollY;page=document.body.dataset.page=p;scrollTo(0,scrolled[p]||0);
+  scrolled[page]=scrollY;page=document.body.dataset.page=p;
+  if(p==='movies'||p==='watched'){const t=p==='watched'?'seen':'want';if(t!==tab){tab=t;$('q').value=''}if(ready)list()}
+  scrollTo(0,scrolled[p]||0);
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 document.querySelector('nav').onclick=e=>{const a=e.target.closest('a');if(a&&a.hash==='#'+page){e.preventDefault();scrollTo({top:0})}};
@@ -461,8 +465,8 @@ const bare=t=>String(t).trim().replace(/^(?:the|an?)\s+(?=\S)/i,'');
 // Directors sort by the first one's last name, then by year; movies without a director go last
 const surname=m=>{const w=String(m.director||'').split(',')[0].trim().replace(/\s+(jr|sr|ii|iii|iv)\.?$/i,'').split(/\s+/);return w.length>1?w.at(-1)+' '+w.slice(0,-1).join(' '):w[0]};
 const CMP={director:(a,b)=>{const x=surname(a),y=surname(b);return !x-!y||x.localeCompare(y)||(+a.year||9999)-(+b.year||9999)||CMP.title(a,b)},added:(a,b)=>(b.added||0)-(a.added||0),old:(a,b)=>(a.added||0)-(b.added||0),title:(a,b)=>bare(a.title).localeCompare(bare(b.title)),mins:(a,b)=>(+a.mins||1e4)-(+b.mins||1e4),
-  date:(a,b)=>String(b.watchedOn||'').localeCompare(String(a.watchedOn||''))||(b.seenAt||0)-(a.seenAt||0),// Movies without a rating come after the rated ones, latest first
-  rating:(a,b)=>(b.rating||0)-(a.rating||0)||CMP.date(a,b),low:(a,b)=>!+a.rating-!+b.rating||(a.rating||0)-(b.rating||0)||CMP.date(a,b)};
+  date:(a,b)=>String(b.watchedOn||'').localeCompare(String(a.watchedOn||''))||(b.seenAt||0)-(a.seenAt||0),// Equal ratings go latest first
+  rating:(a,b)=>(b.rating||0)-(a.rating||0)||CMP.date(a,b),low:(a,b)=>(a.rating||0)-(b.rating||0)||CMP.date(a,b)};
 const btn=(a,m,t,c='text')=>`<button class="${c}" data-a="${a}" data-id="${esc(m.id)}" aria-label="${esc(t+': '+m.title)}">${t}</button>`;
 const quarter=n=>Math.min(5,Math.max(0,Math.round((+n||0)*4)/4));
 const starRow=r=>[0,1,2,3,4].map(i=>`<span class="star" style="--p:${Math.min(1,Math.max(0,r-i))*100}%"></span>`).join('');
@@ -473,11 +477,15 @@ const item=m=>{
   <div class="b">${btn('edit',m,'Edit')}${btn('del',m,'Delete')}${s?btn('again',m,'Watch again','quiet'):btn('watch',m,'Mark watched','quiet')}</div></li>`};
 function list(){
   const W=want(),S=seen();
-  $('tWant').textContent='To watch'+(ready?' ('+W.length+')':'');$('tSeen').textContent='Watched'+(ready?' ('+S.length+')':'');
-  $('tWant').setAttribute('aria-selected',tab==='want');$('tSeen').setAttribute('aria-selected',tab==='seen');
-  const h=SORTS[tab].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
-  if($('sort')._t!==tab){$('sort').innerHTML=h;$('sort')._t=tab;$('sort').value=store.get('sort.'+tab)||SORTS[tab][0][0];if(!$('sort').value)$('sort').selectedIndex=0}
-  const src=tab==='want'?W:S,by=$('sort').value,q=key($('q').value);
+  // Watched is split in two: movies with a rating, and those without
+  const R=S.filter(m=>+m.rating),N=S.filter(m=>!+m.rating),part=scored||(!R.length&&N.length?'none':'rated'),set=tab==='want'?'want':part;
+  if(ready){$('tWant').setAttribute('aria-label','To watch ('+W.length+')');$('tSeen').setAttribute('aria-label','Watched ('+S.length+')')}
+  $('lHead').textContent=(tab==='want'?'To watch':'Watched')+(ready?' ('+(tab==='want'?W:S).length+')':'');
+  $('lTabs').hidden=tab==='want'||!S.length;$('tRated').textContent='Rated ('+R.length+')';$('tNone').textContent='Not rated ('+N.length+')';
+  $('tRated').setAttribute('aria-selected',part==='rated');$('tNone').setAttribute('aria-selected',part==='none');
+  const sorts=SORTS[tab].filter(([v])=>set!=='none'||v!=='rating'&&v!=='low'),h=sorts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  if($('sort')._t!==set){$('sort').innerHTML=h;$('sort')._t=set;$('sort').value=store.get('sort.'+set)||store.get('sort.'+tab)||sorts[0][0];if(!$('sort').value)$('sort').selectedIndex=0}
+  const src=tab==='want'?W:part==='none'?N:R,by=$('sort').value,q=key($('q').value);
   const mins=S.reduce((a,m)=>a+(+m.mins||0),0),rated=S.filter(m=>m.rating);
   $('stats').hidden=$('yGo').hidden=tab!=='seen'||!S.length;
   const yr=today().slice(0,4);
@@ -485,10 +493,11 @@ function list(){
   const rows=src.filter(m=>!q||key([m.title,m.director,m.year,m.genre,m.where,m.note].join(' ')).includes(q)).sort(CMP[by]);
   let out='';
   if(!ready)out=`<p class="empty">${esc(problem||'Opening your list…')}</p>`;
+  else if(S.length&&!src.length&&tab!=='want')out=part==='none'?'<p class="empty"><b>Every movie is rated</b>Watched movies without a rating show up here.</p>':'<p class="empty"><b>No ratings yet</b>Tap Not rated, then Edit a movie to give it stars.</p>';
   else if(!src.length)out=tab==='want'?'<p class="empty"><b>Your watch list is empty</b>Tap Add to look up a movie, or to paste a list you already keep somewhere.</p>':'<p class="empty"><b>Nothing watched yet</b>When you mark a movie as watched, it’s kept here with the date, your rating and your notes.</p>';
   else if(!rows.length)out='<p class="empty">No movies match your search.</p>';
-  else if(['date','rating','low'].includes(by)){
-    const n=rows.filter(m=>+m.rating).length,part=by==='date'?m=>m.watchedOn?day(m.watchedOn,{month:'long',year:'numeric'}):'No date':m=>+m.rating?`Rated (${n})`:`Not rated yet (${rows.length-n})`;
+  else if(by==='date'){
+    const part=m=>m.watchedOn?day(m.watchedOn,{month:'long',year:'numeric'}):'No date';
     let last=null;for(const m of rows){const k=part(m);if(k!==last){out+=(last===null?'':'</ul>')+`<h2 class="month">${esc(k)}</h2><ul class="${APP?'p':''}">`;last=k}out+=item(m)}out+='</ul>';
   }
   else out=`<ul class="${APP?'p':''}">`+rows.map(item).join('')+'</ul>';
@@ -496,9 +505,8 @@ function list(){
   if($('list')._h!==out){$('list').innerHTML=out;$('list')._h=out;if(a)[...$('list').querySelectorAll('button')].find(b=>b.dataset.a===a&&b.dataset.id===id)?.focus()}
 }
 function draw(){options();marquee();list();$('aGo').disabled=$('aSeen').disabled=$('bulkGo').disabled=!ready;lookup();nudge()}
-const show=t=>{tab=t;list()};
-$('tWant').onclick=()=>show('want');$('tSeen').onclick=()=>show('seen');
-$('q').oninput=list;$('sort').onchange=()=>{store.set('sort.'+tab,$('sort').value);list()};
+for(const [i,v] of [['tRated','rated'],['tNone','none']])$(i).onclick=()=>{scored=v;store.set('scored',v);list()};
+$('q').oninput=list;$('sort').onchange=()=>{store.set('sort.'+$('sort')._t,$('sort').value);list()};
 $('list').onclick=e=>{
   const b=e.target.closest('button[data-a]'),m=b&&movies.find(x=>x.id===b.dataset.id);if(!m)return;
   const a=b.dataset.a;
@@ -536,7 +544,7 @@ $('add').onsubmit=e=>{
   e.preventDefault();const t=$('aTitle').value.trim();if(!t||!ready)return;if(isLink(t))return find('a');
   const d=typed();
   if(want().some(m=>same(m,d)))return toast(d.title+' is already on your list');
-  tab='want';addTyped(d,'Added '+d.title+(seen().some(m=>same(m,d))?'. You’ve watched this one before.':''));$('aTitle').focus();
+  addTyped(d,'Added '+d.title+(seen().some(m=>same(m,d))?'. You’ve watched this one before.':''));$('aTitle').focus();
 };
 $('aSeen').onclick=()=>{
   if(!ready||!$('add').reportValidity())return;if(isLink($('aTitle').value.trim()))return find('a');
@@ -550,7 +558,7 @@ $('bulkGo').onclick=async()=>{
   for(const d of all)if(!want().some(m=>same(m,d))&&!add.some(m=>same(m,d)))add.push(d);
   $('bulkGo').disabled=true;const made=[],left=[];
   for(const [i,d] of add.entries()){const n=create(d,i);try{await n.done;made.push(n.id)}catch{left.push(...add.slice(i));break}}
-  $('bulkGo').disabled=false;tab='want';list();
+  $('bulkGo').disabled=false;
   $('bulk').value=left.map(d=>d.title+(d.year?` (${d.year})`:'')).join('\n');
   if(left.length)return toast(`Added ${made.length}. The other ${left.length} didn’t save and are still in the box.`);
   $('bulkBox').open=false;const skip=all.length-add.length;
@@ -592,7 +600,7 @@ $('dForm').onsubmit=async e=>{
   if(dlg?.mode==='new'){
     const d={...typed(),status:'seen',seenAt:Date.now(),watchedOn:$('eDate').value,rating:stars,note:$('eNote').value.trim()},again=seen().some(m=>same(m,d));
     $('dYes').disabled=true;const ok=await addTyped(d,d.title+' is in your watched catalog'+(again?'. You’ve watched this one before.':''));$('dYes').disabled=false;
-    if(ok){$('dlg').close();tab='seen';list()}
+    if(ok){$('dlg').close()}
     return;
   }
   const m=movies.find(x=>x.id===dlg?.id);
@@ -605,7 +613,7 @@ $('dForm').onsubmit=async e=>{
   const old={...m},art=$('ePoster').value;$('dYes').disabled=true;
   if(!w&&art!==(m.poster||''))try{d.poster=await keepPic(art)}catch{$('dYes').disabled=false;return toast('This device is out of space for that poster')}
   const form=dlg.form;
-  write(m.id,'update',d).then(()=>{$('dlg').close();if(form){wipe();tab='seen'}toast(w?m.title+' is in your watched catalog':'Saved',restore(old));if(w&&pick===m.id){pick='';store.set('pick','')}draw()},()=>{}).finally(()=>$('dYes').disabled=false);
+  write(m.id,'update',d).then(()=>{$('dlg').close();if(form)wipe();toast(w?m.title+' is in your watched catalog':'Saved',restore(old));if(w&&pick===m.id){pick='';store.set('pick','')}draw()},()=>{}).finally(()=>$('dYes').disabled=false);
 };
 
 // Movie lookup (TMDB). Only the installable app can reach other sites, so it stays hidden elsewhere.
@@ -1006,8 +1014,8 @@ $('nGo').onclick=()=>$('kSave').click();$('nNo').onclick=()=>{store.set('snooze'
 
 // Keep half-typed work when the page updates itself
 const hot=window.claude?.hot;let pending=null;
-hot?.snapshot?.(()=>({f:Object.fromEntries([...ADD,'q'].map(i=>[i,$(i).value])),tab,more:$('bulkBox').open,dlg:dlg&&{...dlg,v:{...Object.fromEntries(EDIT.map(i=>[i,$(i).value])),stars}}}));
-const back=d=>{if(!d?.f)return;for(const i in d.f)if($(i)&&!$(i).value)$(i).value=d.f[i];tab=d.tab==='seen'?'seen':'want';$('bulkBox').open=!!d.more;pending=d.dlg;resume();draw()};
+hot?.snapshot?.(()=>({f:Object.fromEntries([...ADD,'q'].map(i=>[i,$(i).value])),more:$('bulkBox').open,dlg:dlg&&{...dlg,v:{...Object.fromEntries(EDIT.map(i=>[i,$(i).value])),stars}}}));
+const back=d=>{if(!d?.f)return;for(const i in d.f)if($(i)&&!$(i).value)$(i).value=d.f[i];$('bulkBox').open=!!d.more;pending=d.dlg;resume();draw()};
 const resume=()=>{if(ready&&pending){const p=pending;pending=null;open(p.id,p.mode,p.v)}};
 if(hot?.ready)hot.ready(back);else back(hot?.data);
 draw();
