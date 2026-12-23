@@ -1,0 +1,8 @@
+dist/
+node_modules/
+__pycache__/
+.env*
+*.zip
+# Personal movie lists
+*backup*.json
+movie-night-*.json

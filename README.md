@@ -1,1 +1,16 @@
 # movie-watch-list-app
+
+Movie night picker: a movie watch list that picks something at random and keeps a catalog of what you've watched, with dates, notes and quarter-star ratings.
+
+- `index.html`: the Claude artifact page, and the source for both versions. It saves to the artifact's database.
+- `build_app.py`: builds the installable, offline version into `dist/`. That version saves on the device and has backup and restore.
+- `assets/`: icons and fonts (font license in `assets/fonts/LICENSE.txt`).
+- `tools/make_icons.js`: redraws the icons. Run `node tools/make_icons.js assets` (needs Playwright).
+
+## Build
+
+    python3 build_app.py
+
+Then host the contents of `dist/` on any HTTPS web host. To try it locally, run `python3 -m http.server -d dist` and open http://localhost:8000.
+
+Make changes in `index.html`, not in `dist/`, which is rebuilt each time and not committed. Movie lists and backup files aren't committed either.
