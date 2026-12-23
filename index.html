@@ -124,7 +124,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
   <div class="row"><label>Add a movie<input id="aTitle" maxlength="200" required placeholder="Movie title"></label><button type="button" class="quiet" id="aFind" hidden>Look up</button><button id="aGo" disabled>Add</button></div>
   <div class="hits" id="aHits" aria-live="polite"></div>
   <div id="aArt" hidden><div class="art"><span class="pst" id="aPst"></span><div><b>Poster</b><div class="go"><button type="button" class="quiet" id="aUp">Upload</button><button type="button" class="quiet" id="aAlt">Choose</button><button type="button" class="text" id="aNoPst" hidden>Remove</button></div></div></div>
-   <input type="file" id="aFile" accept="image/*" aria-label="Poster picture" hidden><input type="hidden" id="aPoster"><input type="hidden" id="aTmdb"><div class="alts" id="aAlts" aria-live="polite"></div></div>
+   <input type="file" id="aFile" accept="image/*" aria-label="Poster picture" hidden><input type="hidden" id="aPoster"><input type="hidden" id="aTmdb"><input type="hidden" id="aSvc"><div class="alts" id="aAlts" aria-live="polite"></div></div>
   <div class="more">
    <label>Director<input id="aDirector" list="directors" maxlength="120"></label>
    <label>Year<input id="aYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="Four digits"></label>
@@ -140,12 +140,13 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
  <div class="tools"><input id="q" type="search" aria-label="Search this list" placeholder="Search title, director, genre or notes"><select id="sort" aria-label="Sort"></select></div>
  <div id="list" role="tabpanel"></div>
  <section id="look" hidden><h2>Movie lookup</h2>
-  <div id="kSetup"><p>Connect TMDB, a free movie database, to fill in posters, directors, years, lengths and genres for you.</p>
+  <div id="kSetup"><p>Connect TMDB, a free movie database, to fill in posters, directors, years, lengths, genres and streaming services for you.</p>
    <ol><li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li><li>Request an API key in your <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB settings</a>.</li><li>Paste it here. It stays on this device.</li></ol>
    <div class="row"><label>TMDB API key<input id="kKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600"></label><button type="button" id="kUse">Connect</button></div></div>
   <div id="kOn" hidden><p id="lMsg" role="status"></p>
-   <div class="go"><button type="button" id="lFill">Fill in missing details</button><button type="button" class="quiet" id="lCheck" hidden></button><button type="button" class="text" id="kOff">Remove key</button></div></div>
-  <p class="fine">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></section>
+   <div class="row"><label>Country for streaming services<select id="cc"></select></label></div>
+   <div class="go"><button type="button" id="lFill">Fill in missing details</button><button type="button" class="quiet" id="lCheck" hidden></button><button type="button" class="quiet" id="lSvc">Refresh streaming services</button><button type="button" class="text" id="kOff">Remove key</button></div></div>
+  <p class="fine">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability is from JustWatch.</p></section>
 </main>
 <dialog id="dlg" aria-labelledby="dHead"><form id="dForm" autocomplete="off">
  <h2 id="dHead"></h2>
@@ -153,7 +154,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
   <label>Title<input id="eTitle" maxlength="200"></label>
   <button type="button" class="quiet" id="eFind" hidden>Look up details</button><div class="hits" id="eHits" aria-live="polite"></div>
   <div id="eArt" hidden><div class="art"><span class="pst" id="ePst"></span><div><b>Poster</b><div class="go"><button type="button" class="quiet" id="eUp">Upload</button><button type="button" class="quiet" id="eAlt">Choose</button><button type="button" class="text" id="eNoPst" hidden>Remove</button></div></div></div>
-   <input type="file" id="eFile" accept="image/*" aria-label="Poster picture" hidden><input type="hidden" id="ePoster"><input type="hidden" id="eTmdb"><div class="alts" id="eAlts" aria-live="polite"></div></div>
+   <input type="file" id="eFile" accept="image/*" aria-label="Poster picture" hidden><input type="hidden" id="ePoster"><input type="hidden" id="eTmdb"><input type="hidden" id="eSvc"><div class="alts" id="eAlts" aria-live="polite"></div></div>
   <label>Director<input id="eDirector" list="directors" maxlength="120"></label>
   <div class="two"><label>Year<input id="eYear" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="Four digits"></label><label>Minutes<input id="eMins" type="number" min="1" max="999"></label>
   </div>
@@ -182,7 +183,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const day=(s,o)=>{const d=new Date(s+'T12:00');return isNaN(d)?'No date':d.toLocaleDateString(undefined,o)};
 const len=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m';
 const key=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const FILTERS=['fGenre','fMins','fWhere'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','ePoster','eTmdb','eNote','eDate'],FORM=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','aPoster','aTmdb'],ADD=[...FORM,'bulk'];
+const FILTERS=['fGenre','fMins','fWhere'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','ePoster','eTmdb','eSvc','eNote','eDate'],FORM=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','aPoster','aTmdb','aSvc'],ADD=[...FORM,'bulk'];
 const SORTS={want:[['added','Newest added'],['old','Oldest added'],['title','Title A to Z'],['mins','Shortest first']],seen:[['date','Last watched'],['rating','Highest rated'],['title','Title A to Z']]};
 let col=null,movies=[],ready=false,tab='want',pick=store.get('pick'),spinning=false,dlg=null,stars=0,undo=null,toastT=0,problem='';
 const saved={};for(const f of FILTERS)saved[f]=store.get(f);
@@ -347,7 +348,7 @@ $('list').onclick=e=>{
   if(a==='edit'||a==='watch')return open(m.id,a);
   if(a==='del')return void write(m.id,'delete').then(()=>toast('Deleted '+m.title,restore(m)),()=>{});
   if(want().some(x=>same(x,m)))return toast(m.title+' is already on your list');
-  const n=create({title:m.title,director:m.director,year:m.year,genre:m.genre,mins:m.mins,where:m.where,poster:m.poster,tmdb:m.tmdb});
+  const n=create({title:m.title,director:m.director,year:m.year,genre:m.genre,mins:m.mins,where:m.where,poster:m.poster,tmdb:m.tmdb,svc:m.svc});
   n.done.then(()=>toast(m.title+' is back on your list. The watched entry stays here.',()=>write(n.id,'delete').catch(()=>{})),()=>{});
 };
 
@@ -361,7 +362,7 @@ function create(d,n=0){
 const parse=s=>{const m=s.match(/^(.*\S)\s*[([](\d{4})[)\]]$/);return m?{title:m[1],year:m[2]}:{title:s}};
 $('add').onsubmit=async e=>{
   e.preventDefault();const t=$('aTitle').value.trim();if(!t||!ready)return;if(isLink(t))return find('a');other('a');
-  const p=parse(t),d={title:p.title,director:$('aDirector').value,year:$('aYear').value||p.year,genre:$('aGenre').value,mins:$('aMins').value,where:$('aWhere').value,tmdb:$('aTmdb').value};
+  const p=parse(t),d={title:p.title,director:$('aDirector').value,year:$('aYear').value||p.year,genre:$('aGenre').value,mins:$('aMins').value,where:$('aWhere').value,tmdb:$('aTmdb').value,svc:$('aSvc').value};
   if(want().some(m=>same(m,d)))return toast(d.title+' is already on your list');
   const old=seen().find(m=>same(m,d)),was=FORM.map(i=>[i,$(i).value]);
   for(const [i] of was)$(i).value='';clearHits('a');checks('a');hang('a');$('aTitle').focus();tab='want';$('q').value='';
@@ -406,7 +407,7 @@ function open(id,mode,v){
   dlg={id,mode};const s=m.status==='seen';
   $('dHead').textContent=mode==='watch'?'You watched '+m.title:'Edit movie';$('dYes').textContent=mode==='watch'?'Add to watched':'Save';
   $('dInfo').hidden=mode==='watch';$('eTitle').required=mode==='edit';$('dSeen').hidden=mode==='edit'&&!s;$('eDate').required=!$('dSeen').hidden;
-  const d=v||{eTitle:m.title,eDirector:m.director,eYear:m.year,eMins:m.mins,eGenre:m.genre,eWhere:m.where,ePoster:m.poster,eTmdb:m.tmdb,eNote:m.note,eDate:m.watchedOn||today()};
+  const d=v||{eTitle:m.title,eDirector:m.director,eYear:m.year,eMins:m.mins,eGenre:m.genre,eWhere:m.where,ePoster:m.poster,eTmdb:m.tmdb,eSvc:m.svc,eNote:m.note,eDate:m.watchedOn||today()};
   for(const i of EDIT)$(i).value=d[i]??'';
   kinds(k=>$('e'+k+'Other').value='');clearHits('e');checks('e');hang('e');
   $('eDate').max=today();rate(v?v.stars:+m.rating||0);
@@ -418,7 +419,7 @@ $('dForm').onsubmit=async e=>{
   if(!m){$('dlg').close();return toast('That movie is no longer on the list')}
   other('e');
   const w=dlg.mode==='watch',d={note:$('eNote').value.trim()};
-  if(!w){const t=$('eTitle').value.trim();if(!t)return $('eTitle').focus();Object.assign(d,{title:t,director:$('eDirector').value.trim(),year:$('eYear').value,mins:+$('eMins').value||0,genre:genres($('eGenre').value).join(', '),where:places($('eWhere').value).join(', ')});if($('eTmdb').value)d.tmdb=$('eTmdb').value}
+  if(!w){const t=$('eTitle').value.trim();if(!t)return $('eTitle').focus();Object.assign(d,{title:t,director:$('eDirector').value.trim(),year:$('eYear').value,mins:+$('eMins').value||0,genre:genres($('eGenre').value).join(', '),where:places($('eWhere').value).join(', ')});if($('eTmdb').value)d.tmdb=$('eTmdb').value;if($('eSvc').value||m.svc)d.svc=$('eSvc').value}
   if(w||m.status==='seen')Object.assign(d,{watchedOn:$('eDate').value,rating:stars});
   if(w)Object.assign(d,{status:'seen',seenAt:Date.now()});
   const old={...m},art=$('ePoster').value;$('dYes').disabled=true;
@@ -448,9 +449,30 @@ async function search(query,year){
   const d=await tmdb('search/movie',{query,year,include_adult:'false'});
   return (d.results||[]).map(x=>({id:+x.id,title:String(x.title||''),orig:String(x.original_title||''),year:String(x.release_date||'').slice(0,4),votes:+x.vote_count||0,poster:/^\/[\w.-]+$/.test(x.poster_path||'')?x.poster_path:''})).filter(x=>x.id&&x.title);
 }
+// Streaming services. Each movie keeps what was ticked for it ("auto") and what the person unticked ("off"),
+// so a refresh only changes its own ticks. It is saved as text in m.svc.
+const SVC=[[/^netflix/i,'Netflix'],[/^amazon prime video/i,'Prime Video'],[/^disney ?(\+|plus)/i,'Disney+'],[/^hulu/i,'Hulu'],[/^(hbo )?max\b/i,'HBO Max'],[/^apple tv/i,'Apple TV'],[/^paramount ?(\+|plus)/i,'Paramount+'],[/^peacock/i,'Peacock'],[/^tubi/i,'Tubi'],[/^youtube( free)?$/i,'YouTube']];
+const home=()=>{let g='';try{g=new Intl.Locale(navigator.language).region||''}catch{}return /^[A-Z]{2}$/.test(g)?g:'US'};
+let cc=APP&&/^[A-Z]{2}$/.test(store.get('cc'))?store.get('cc'):home();
+function services(w){
+  const at=w?.results?.[cc]||{},mine=[...new Set(movies.flatMap(m=>places(m.where)))].filter(x=>!KINDS.Where.base.includes(x)),out=new Set();
+  for(const {provider_name:n=''} of [at.flatrate,at.free,at.ads].flat().filter(Boolean)){
+    const own=mine.find(x=>key(x)===key(n));
+    if(own)out.add(own);
+    else if(!/(amazon|apple tv|roku premium) channel\s*$/i.test(n)){const s=SVC.find(([r])=>r.test(n));if(s)out.add(s[1])}
+  }
+  if(!out.size&&(at.rent?.length||at.buy?.length))out.add('Rent or buy');
+  return [...out];
+}
+const svcOf=t=>{let o;try{o=JSON.parse(t||'{}')}catch{}const l=a=>Array.isArray(a)?a.map(String):[];return {auto:l(o?.auto),off:l(o?.off),at:+o?.at||0,cc:o?.cc}};
+function tick(where,svc,found,other){
+  const s=svcOf(svc),cur=places(where),has=(l,x)=>l.some(y=>key(y)===key(x));
+  const off=other?[]:[...new Set([...s.off,...s.auto.filter(x=>!has(cur,x))])],own=cur.filter(x=>!has(s.auto,x)),auto=found.filter(x=>!has(off,x)&&!has(own,x));
+  return {where:[...own,...auto].join(', '),svc:JSON.stringify({auto,off,at:Date.now(),cc})};
+}
 async function details(id){
-  const d=await tmdb('movie/'+id,{append_to_response:'credits'});
-  return {title:String(d.title||''),director:(d.credits?.crew||[]).filter(c=>c.job==='Director').map(c=>c.name).join(', ').slice(0,120),
+  const d=await tmdb('movie/'+id,{append_to_response:'credits,watch/providers'});
+  return {found:services(d['watch/providers']),title:String(d.title||''),director:(d.credits?.crew||[]).filter(c=>c.job==='Director').map(c=>c.name).join(', ').slice(0,120),
     year:String(d.release_date||'').slice(0,4),mins:+d.runtime||0,poster:/^\/[\w.-]+$/.test(d.poster_path||'')?d.poster_path:'',genre:genres((d.genres||[]).map(g=>g.name).filter(g=>g!=='TV Movie').join(',')).join(', ')};
 }
 // The one movie a title must mean, or nothing if it could be several
@@ -499,7 +521,9 @@ const say=(x,t)=>{$(x+'Hits').innerHTML=`<p>${esc(t)}</p>`};
 async function take(x,id){
   const n=++turn[x],d=await details(id);if(n!==turn[x])return;
   for(const [k,f] of [['title','Title'],['director','Director'],['year','Year'],['mins','Mins'],['genre','Genre']])$(x+f).value=d[k]||'';
+  const t=tick($(x+'Where').value,$(x+'Svc').value,d.found,$(x+'Tmdb').value!==String(id));$(x+'Where').value=t.where;$(x+'Svc').value=t.svc;
   $(x+'GenreOther').value='';$(x+'Tmdb').value=id;$(x+'Alts').innerHTML='';checks(x);
+  if(x==='a')last={aDirector:d.director,aYear:d.year,aMins:d.mins,aGenre:$('aGenre').value,aPoster:d.poster};
   hang(x,/^(own|data):/.test($(x+'Poster').value)?undefined:d.poster);
   for(const b of $(x+'Hits').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.hit===id);
 }
@@ -520,8 +544,16 @@ async function posters(x){
     box.innerHTML=all.map((p,i)=>`<button type="button" data-p="${p}" aria-label="Poster ${i+1}" aria-pressed="${p===now}"><img src="${src(p,'w154')}" alt="" loading="lazy"></button>`).join('');
   }catch(e){if(n===turn[x])note(e?.say||oops(e))}
 }
+// A new lookup in the add form drops what the last one filled in, unless it was changed by hand
+let last={};
+function forget(){
+  for(const [i,v] of Object.entries(last))if($(i).value===String(v||''))$(i).value='';
+  const s=svcOf($('aSvc').value);$('aWhere').value=places($('aWhere').value).filter(x=>!s.auto.some(y=>key(y)===key(x))).join(', ');
+  $('aSvc').value=$('aTmdb').value='';last={};checks('a');hang('a');
+}
 async function find(x){
   const t=$(x+'Title').value.trim();if(!t)return $(x+'Title').focus();if(!linked(x))return;
+  if(x==='a')forget();
   const n=++turn[x];say(x,'Looking…');
   try{
     const {hits,best}=await matchText(t,$(x+'Year').value);if(n!==turn[x])return;
@@ -540,54 +572,86 @@ if(APP)$('aTitle').placeholder='Title or Letterboxd link';
 // Filling in movies already saved. Only blanks are filled; nothing typed is changed.
 // A poster that was removed is saved as '' and stays off; one never looked up isn't there at all.
 const PARTS=['director','year','mins','genre','poster'],blank=(m,k)=>k==='poster'?m[k]===undefined:!m[k];
-const gaps=()=>{const no=new Set([...ids('unclear'),...ids('never')]);return movies.filter(m=>m.tmdb?blank(m,'poster'):!no.has(m.id)&&PARTS.some(k=>blank(m,k)))};
+const gaps=()=>{const no=new Set([...ids('unclear'),...ids('never')]);return movies.filter(m=>m.tmdb?blank(m,'poster'):!no.has(m.id))};
 const unclear=()=>{const u=new Set(ids('unclear'));return movies.filter(m=>u.has(m.id)&&!m.tmdb)};
 async function fill(found){
-  const now=movieStore.read(),out={},done={};
+  const now=movieStore.read(),out={},prev={};
   for(const [id,d] of Object.entries(found)){
-    if(!now[id])continue;
-    done[id]=PARTS.filter(k=>blank(now[id],k)&&(d[k]||k==='poster'));out[id]={...now[id],tmdb:d.tmdb};for(const k of done[id])out[id][k]=d[k];if(!now[id].tmdb)done[id].push('tmdb');
+    const m=now[id];if(!m)continue;
+    const n={tmdb:d.tmdb,...tick(m.where,m.svc,d.found)};for(const k of PARTS)if(blank(m,k)&&(d[k]||k==='poster'))n[k]=d[k];
+    out[id]={...m,...n};prev[id]=Object.fromEntries(Object.keys(n).map(k=>[k,m[k]]));
   }
-  await movieStore.merge(out);return done;
+  await movieStore.merge(out);return prev;
 }
-async function unfill(done){
+async function unfill(prev){
   const now=movieStore.read(),out={};
-  for(const [id,ks] of Object.entries(done))if(now[id]){out[id]={...now[id]};for(const k of ks)delete out[id][k]}
+  for(const [id,old] of Object.entries(prev))if(now[id])out[id]={...now[id],...old};
   try{await movieStore.merge(out)}catch{toast('That didn’t save')}
+}
+// Works through a list four at a time, saving as it goes
+async function work(todo,label,step,save,every){
+  const total=todo.length;let batch={},n=0,bad=null,full=false,saving=Promise.resolve();
+  running=true;halt=false;lookup(`${label} 0 of ${total}…`);
+  const flush=()=>{const b=batch;batch={};return saving=saving.then(()=>save(b))};
+  const worker=async()=>{
+    while(todo.length&&!halt&&!bad){
+      const m=todo.shift();
+      try{const d=await step(m);if(d)batch[m.id]=d}catch(e){if(e?.kind!=='other'){bad=e;return}}
+      lookup(`${label} ${++n} of ${total}…`);
+      if(Object.keys(batch).length>=every)await flush();
+    }
+  };
+  try{await Promise.all([worker(),worker(),worker(),worker()]);await flush()}catch{full=true}
+  running=false;return {bad,full};
+}
+const WEEK=6048e5,linkedUp=()=>want().filter(m=>m.tmdb),stale=()=>linkedUp().filter(m=>{const s=svcOf(m.svc);return s.cc!==cc||Date.now()-s.at>WEEK});
+async function refresh(todo,quiet){
+  if(running||!tkey||!todo.length)return;
+  const cc0=cc;let hits=0,moved=false;
+  const {bad,full}=await work(todo,'Checking streaming services:',async m=>({tmdb:m.tmdb,w:await tmdb('movie/'+encodeURIComponent(m.tmdb)+'/watch/providers')}),async b=>{
+    if(cc!==cc0){moved=true;return}
+    const now=movieStore.read(),out={};
+    for(const [id,{tmdb:t,w}] of Object.entries(b)){const m=now[id];if(m&&String(m.tmdb)===String(t)){out[id]={...m,...tick(m.where,m.svc,services(w))};hits++}}
+    await movieStore.merge(out);
+  },40);
+  draw();
+  if(cc!==cc0)return refresh(stale(),quiet);
+  if(full)toast('This device is out of space, so some services didn’t save');
+  else if(!quiet)toast(bad?oops(bad):halt?'Stopped':`Checked ${hits} ${hits===1?'movie':'movies'}`);
+}
+// Once a week, when the app is opened
+const weekly=()=>{if(APP&&ready&&tkey&&!running&&!dlg&&document.visibilityState==='visible'&&navigator.onLine!==false)refresh(stale(),true)};
+if(APP){
+  setTimeout(weekly,1500);document.addEventListener('visibilitychange',weekly);
+  const names=new Intl.DisplayNames(undefined,{type:'region'});
+  $('cc').innerHTML=[...new Set([cc,...'AE AR AT AU BE BR CA CH CL CO CZ DE DK EG ES FI FR GB GR HK HU ID IE IL IN IT JP KR MX MY NL NO NZ PE PH PL PT RO SA SE SG TH TR TW US ZA'.split(' ')])].map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join('');
+  $('cc').value=cc;$('cc').onchange=()=>{cc=$('cc').value;store.set('cc',cc);if(running)halt=true;else refresh(stale())};
+  $('lSvc').onclick=()=>refresh(linkedUp());
 }
 function lookup(note){
   if(!APP)return;
   $('look').hidden=false;$('kSetup').hidden=!!tkey;$('kOn').hidden=!tkey;
   if(running&&!note)return;
   const g=gaps().length,u=unclear().length,s=n=>n+(n===1?' movie':' movies');
-  $('lMsg').textContent=note||(!ready?'':g?s(g)+' missing a poster or other details.':u?'Everything else is filled in.':movies.length?'Every movie has been looked up.':'TMDB is connected.');
-  $('lFill').textContent=running?'Stop':'Fill in missing details';$('lFill').hidden=!running&&!g;
+  $('lMsg').textContent=note||(!ready?'':g?s(g)+' still to look up.':u?'Everything else is filled in.':movies.length?'Every movie has been looked up.':'TMDB is connected.');
+  $('lFill').textContent=running?'Stop':'Fill in missing details';$('lFill').hidden=!running&&!g;$('lSvc').hidden=running||!linkedUp().length;
   $('lCheck').hidden=running||!u;$('lCheck').textContent='Check '+s(u)+' I wasn’t sure about';$('kOff').hidden=running;
 }
 $('lFill').onclick=async()=>{
   if(running){halt=true;return}
-  const todo=gaps(),total=todo.length,vague=[],all={};let batch={},n=0,bad=null,chainFill=Promise.resolve();
-  running=true;halt=false;lookup(`Looking up 0 of ${total}…`);
-  const flush=()=>{const b=batch;batch={};return chainFill=chainFill.then(async()=>Object.assign(all,await fill(b)))};
-  const worker=async()=>{
-    while(todo.length&&!halt&&!bad){
-      const m=todo.shift();
-      try{const best=m.tmdb?{id:m.tmdb}:(await match(m.title,m.year)).best;if(best)batch[m.id]={...await details(best.id),tmdb:best.id};else vague.push(m.id)}
-      catch(e){if(e?.kind==='other'){if(!m.tmdb)vague.push(m.id)}else{bad=e;return}}
-      lookup(`Looking up ${++n} of ${total}…`);
-      if(Object.keys(batch).length>=12)await flush();
-    }
-  };
-  let full=false;
-  try{await Promise.all([worker(),worker(),worker(),worker()]);await flush()}catch{full=true}
-  keep('unclear',[...ids('unclear'),...vague]);running=false;draw();
+  const vague=[],all={};
+  const {bad,full}=await work(gaps(),'Looking up',async m=>{
+    try{const id=m.tmdb||(await match(m.title,m.year)).best?.id;if(id)return {...await details(id),tmdb:id};vague.push(m.id)}
+    catch(e){if(e?.kind==='other'&&!m.tmdb)vague.push(m.id);throw e}
+  },async b=>{Object.assign(all,await fill(b))},12);
+  keep('unclear',[...ids('unclear'),...vague]);draw();
   const f=Object.keys(all).length;
   toast(full?'This device is out of space, so some details didn’t save':(f?`Filled in ${f} ${f===1?'movie':'movies'}. `:'')+(bad?oops(bad):vague.length?`${vague.length} could be more than one movie, so check those.`:halt?'Stopped.':''),f?()=>unfill(all):null);
 };
 $('kUse').onclick=async()=>{
   const k=$('kKey').value.replace(/\s/g,'');if(!k)return $('kKey').focus();
   $('kUse').disabled=true;
-  try{await tmdb('configuration',{},k);tkey=k;store.set('tmdb',k);$('kKey').value='';toast('TMDB is connected');lookup()}
+  try{await tmdb('configuration',{},k);tkey=k;store.set('tmdb',k);$('kKey').value='';toast('TMDB is connected');lookup();weekly()}
   catch(e){toast(e?.kind==='key'?'TMDB didn’t accept that key. A new key can take a few minutes to start working.':oops(e))}
   $('kUse').disabled=false;
 };

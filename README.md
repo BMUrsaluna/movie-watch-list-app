@@ -15,6 +15,6 @@ Every push to `main` builds and publishes the app to https://bmursaluna.github.i
 
 To try it locally, run `python3 -m http.server -d dist` and open http://localhost:8000.
 
-The app can look movies up in [TMDB](https://www.themoviedb.org/) by title or Letterboxd link. Each person pastes their own TMDB key into the app. It's kept on their device, and no key belongs in this repository. Posters come from TMDB or are uploaded; uploaded ones are kept in IndexedDB and included in backups. Lookup and posters are hidden in the artifact, which can't load from other sites.
+The app can look movies up in [TMDB](https://www.themoviedb.org/) by title or Letterboxd link. Each person pastes their own TMDB key into the app. It's kept on their device, and no key belongs in this repository. Posters come from TMDB or are uploaded; uploaded ones are kept in IndexedDB and included in backups. It also ticks streaming services for the chosen country and rechecks them weekly, without changing places the person ticked or unticked. Lookup and posters are hidden in the artifact, which can't load from other sites.
 
 Make changes in `index.html`, not in `dist/`, which is rebuilt each time and not committed. Movie lists and backup files aren't committed either.
