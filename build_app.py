@@ -26,7 +26,7 @@ r('<style>\n', '''<style>
 r('claude-header{display:block;', 'claude-header{display:block;padding-top:env(safe-area-inset-top,0px);')
 r('#toast{position:fixed;left:50%;bottom:20px;', '#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));')
 r('.wrap{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}', '.wrap{max-width:1080px;margin:auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}\n#keep{margin-top:44px}#keep p{max-width:62ch;margin-block:4px 14px;color:var(--soft)}#keep div{display:flex;flex-wrap:wrap;gap:10px}')
-r('</main>', ''' <section id="keep"><h2>Backup</h2><p id="kMsg">Your movies and the posters you upload are saved on this device only. Save a backup now and then, and restore it here or on another device.</p>
+r('</main>', ''' <section id="keep"><h2>Backup</h2><p id="kMsg">Your movies and the posters you upload are saved on this device only. Save a backup now and then, and restore it here or on another device.</p><p id="kLast"></p>
   <div><button type="button" class="quiet" id="kSave">Save a backup</button><button type="button" class="quiet" id="kLoad">Restore a backup</button><input type="file" id="kFile" accept=".json,application/json" aria-label="Backup file" hidden></div></section>
 </main>''')
 r('<script>{\n', '''<script>
@@ -37,7 +37,7 @@ const tell=()=>cb?.({docs:Object.entries(read()).map(([id,d])=>({id,data:()=>d})
 const change=async f=>{const a=read();f(a);try{localStorage.setItem(KEY,JSON.stringify(a))}catch{throw {code:'quota_exceeded'}}tell()};
 const doc=(id=crypto.randomUUID())=>({id,set:d=>change(a=>{a[id]=d}),update:d=>change(a=>{if(!a[id])throw {code:'unavailable'};a[id]={...a[id],...d}}),delete:()=>change(a=>{delete a[id]})});
 window.claude={use:async()=>({collection:()=>({doc,onSnapshot(f){cb=f;tell()}})})};
-window.movieStore={read,merge:m=>change(a=>Object.assign(a,m))};
+window.movieStore={read,merge:m=>change(a=>Object.assign(a,m)),swap:(m,drop)=>change(a=>{for(const i of drop)delete a[i];Object.assign(a,m)})};
 addEventListener('storage',e=>{if(e.key===KEY)tell()});
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}
@@ -48,14 +48,14 @@ r('draw();\n\n(async()=>{', '''draw();
 $('kSave').onclick=async()=>{
   const movies=movieStore.read(),posters={};
   for(const m of Object.values(movies)){const id=String(m.poster||'').startsWith('own:')&&m.poster.slice(4);if(id&&pics.has(id))posters[id]=pics.get(id).data}
-  const file=new File([JSON.stringify({app:'movie-night',version:2,movies,posters},null,1)],'movie-night-'+today()+'.json',{type:'application/json'});
-  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  const file=new File([JSON.stringify({app:'movie-night',version:2,movies,posters,services:ids('mysvc')},null,1)],'movie-night-'+today()+'.json',{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});backedUp();return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();backedUp();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 };
 $('kLoad').onclick=()=>$('kFile').click();
 $('kFile').onchange=async()=>{
   const f=$('kFile').files[0];$('kFile').value='';if(!f)return;
-  let src,art={};try{const j=JSON.parse(await f.text());src=j.movies;art=j.posters||{}}catch{}
+  let src,art={};try{const j=JSON.parse(await f.text());src=j.movies;art=j.posters||{};if(Array.isArray(j.services)&&!ids('mysvc').length)keep('mysvc',j.services.map(String))}catch{}
   const good={};
   if(src&&typeof src==='object')for(const [id,m] of Object.entries(src))if(m&&typeof m==='object'&&typeof m.title==='string'&&m.title.trim())good[id]=m;
   const n=Object.keys(good).length;if(!n)return toast('That file isn’t a movie backup');
