@@ -22,10 +22,10 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 label input,label select,label textarea{font-size:16px;font-weight:400}
 .wrap{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
 
-.stage{color:#fff;background:
+.stage{position:relative;color:#fff;background:
  radial-gradient(ellipse 60% 70% at 50% 45%,rgba(255,190,120,.28),transparent),
  repeating-linear-gradient(90deg,#6d0812 0,#a90f1e 22px,#c4182a 34px,#8d0b18 52px,#6d0812 64px);padding-bottom:34px}
-claude-header{display:block;background:#4d050c;--claude-color:#fff;--claude-background:transparent}
+claude-header{display:block;color:#fff;background:#4d050c;--claude-color:#fff;--claude-background:transparent}
 .bar{display:flex;align-items:center;min-height:56px}
 h1{font-size:20px;font-weight:700}
 .val{height:30px;background:radial-gradient(ellipse 50% 100% at 50% 0,#d42336 0 78%,#f0c04a 80% 92%,transparent 94%) 0 0/80px 30px round}
@@ -103,9 +103,31 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
 #toast button{background:none;color:var(--bulb);padding-inline:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:640px){#add>.row{flex-wrap:wrap}#add>.row label{flex-basis:100%}#add>.row button{flex:1 1 auto;padding-inline:12px;white-space:nowrap}.board{padding:18px}.face{min-height:210px}.filters{gap:6px}.filters select{padding-inline:6px}.more{grid-template-columns:1fr 1fr}.more label:first-child{grid-column:1/-1}.tools{grid-template-columns:1fr}li{grid-template-columns:1fr}li .b{justify-content:start}ul.p li{grid-template-columns:56px minmax(0,1fr);align-items:start}ul.p .pst{grid-row:span 2}li .b .text:first-child{padding-left:0}}
-</style></head><body>
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.stage{flex:1}main{width:100%}
+/* One page shows at a time; go() sets data-page */
+body:not([data-page=picker]) .stage,body[data-page=picker] main,body:not([data-page=new]) #add,body:not([data-page=movies]) #shelf,body:not([data-page=setup]) :is(#look,#keep){display:none}
+#shelf .tabs,#look{margin-top:0}
+nav{background:#4d050c;border-top:1px solid #7d1a24}
+nav div{display:flex;justify-content:flex-start;gap:6px}
+nav a{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px;color:#f0c6ca;font-weight:600;text-decoration:none;border-bottom:4px solid transparent}
+nav a[aria-current]{color:#fff;border-color:var(--bulb)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:640px){
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+nav{position:fixed;inset:auto 0 0;z-index:4;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div.wrap{padding-inline:4px;gap:0}
+nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:63px;padding:6px 2px;font-size:13px;line-height:1.2;border-bottom:0;border-top:4px solid transparent}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+</style></head><body data-page="picker">
+<claude-header><div class="wrap bar"><h1>Movie night picker</h1></div></claude-header>
+<nav aria-label="Pages"><div class="wrap">
+ <a href="#picker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Pick</a>
+ <a href="#movies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>My movies</a>
+ <a href="#new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</a>
+ <a href="#setup" id="nSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</a>
+</div></nav>
 <div class="stage">
- <claude-header><div class="wrap bar"><h1>Movie night picker</h1></div></claude-header>
  <div class="val"></div>
  <div class="wrap">
   <div class="board"><div class="face" id="face"><span class="pst" id="bill" hidden></span><p id="title">What are we watching?</p><p id="sub">Opening your list…</p></div></div>
@@ -135,10 +157,12 @@ fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;paddi
   <details id="bulkBox"><summary>Paste a whole list</summary><div><label style="width:100%">One movie per line. A year in brackets is picked up, as in Jaws (1975).<textarea id="bulk" rows="5"></textarea></label><button type="button" id="bulkGo" disabled>Add them all</button></div></details>
   <datalist id="directors"></datalist>
  </form>
+ <div id="shelf">
  <div class="tabs" role="tablist"><button role="tab" id="tWant" aria-controls="list">To watch</button><button role="tab" id="tSeen" aria-controls="list">Watched</button></div>
  <div id="stats" hidden></div>
  <div class="tools"><input id="q" type="search" aria-label="Search this list" placeholder="Search title, director, genre or notes"><select id="sort" aria-label="Sort"></select></div>
  <div id="list" role="tabpanel"></div>
+ </div>
  <section id="look" hidden><h2>Movie lookup</h2>
   <div id="kSetup"><p>Connect TMDB, a free movie database, to fill in posters, directors, years, lengths, genres and streaming services for you.</p>
    <ol><li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li><li>Request an API key in your <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB settings</a>.</li><li>Paste it here. It stays on this device.</li></ol>
@@ -212,6 +236,19 @@ $('tUndo').onclick=()=>{const u=undo;undo=null;$('toast').hidden=true;u?.()};
 const body=m=>{const {id,...d}=m;return JSON.parse(JSON.stringify(d))};
 const restore=m=>()=>write(m.id,'set',body(m)).catch(()=>{});
 
+// Pages. The address holds the page's name, so the back button works
+const PAGES=['picker','movies','new','setup'],scrolled={};let page='picker'; // none may match an element id, or the browser scrolls to it
+
+function go(){
+  let p=location.hash.slice(1);if(!PAGES.includes(p)||p==='setup'&&!window.movieStore)p='picker';
+  for(const a of document.querySelectorAll('nav a'))a.hash==='#'+p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  if(p===page)return;
+  scrolled[page]=scrollY;page=document.body.dataset.page=p;scrollTo(0,scrolled[p]||0);
+}
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+document.querySelector('nav').onclick=e=>{const a=e.target.closest('a');if(a&&a.hash==='#'+page){e.preventDefault();scrollTo({top:0})}};
+$('nSet').hidden=!window.movieStore;addEventListener('hashchange',go);go();
+
 // Marquee
 const pool=()=>want().filter(m=>(!saved.fGenre||genres(m.genre).some(g=>key(g)===saved.fGenre))&&(!saved.fMins||(m.mins&&+m.mins<=+saved.fMins))&&(!saved.fWhere||places(m.where).some(g=>key(g)===saved.fWhere)));
 function face(t,s,m){
@@ -222,7 +259,7 @@ function marquee(){
   const m=want().find(x=>x.id===pick),n=pool().length;
   $('seen').hidden=!m;$('pick').textContent=m?'Pick again':'Pick a movie';$('pick').disabled=!ready||!n;
   if(m)face(m.title,meta(m)||'Tonight’s movie',m);
-  else face('What are we watching?',problem||(!ready?'Opening your list…':want().length?'Press the button and let chance decide':'Add a few movies below to get started'));
+  else face('What are we watching?',problem||(!ready?'Opening your list…':want().length?'Press the button and let chance decide':'Tap Add to put some movies on your list'));
   $('pool').textContent=!ready||!want().length?'':n?n+(n===1?' movie':' movies')+' in the draw':'Nothing on your list fits these filters';
 }
 $('pick').onclick=async()=>{
@@ -331,7 +368,7 @@ function list(){
   const rows=src.filter(m=>!q||key([m.title,m.director,m.year,m.genre,m.where,m.note].join(' ')).includes(q)).sort(CMP[by]);
   let out='';
   if(!ready)out=`<p class="empty">${esc(problem||'Opening your list…')}</p>`;
-  else if(!src.length)out=tab==='want'?'<p class="empty"><b>Your watch list is empty</b>Add a title above, or paste a list you already keep somewhere.</p>':'<p class="empty"><b>Nothing watched yet</b>When you mark a movie as watched, it’s kept here with the date, your rating and your notes.</p>';
+  else if(!src.length)out=tab==='want'?'<p class="empty"><b>Your watch list is empty</b>Tap Add to look up a movie, or to paste a list you already keep somewhere.</p>':'<p class="empty"><b>Nothing watched yet</b>When you mark a movie as watched, it’s kept here with the date, your rating and your notes.</p>';
   else if(!rows.length)out='<p class="empty">No movies match your search.</p>';
   else if(by==='date'){let last=null;for(const m of rows){const k=m.watchedOn?day(m.watchedOn,{month:'long',year:'numeric'}):'No date';if(k!==last){out+=(last===null?'':'</ul>')+`<h2 class="month">${esc(k)}</h2><ul class="${APP?'p':''}">`;last=k}out+=item(m)}out+='</ul>'}
   else out=`<ul class="${APP?'p':''}">`+rows.map(item).join('')+'</ul>';
@@ -550,7 +587,7 @@ async function take(x,id){
 function linked(x){
   if(tkey)return true;
   if(!APP)toast('Links can’t be looked up here. Type the title instead.');
-  else{if(x==='e')$('dlg').close();toast('Connect TMDB first, then try again');$('look').scrollIntoView();$('kKey').focus({preventScroll:true})}
+  else{if(x==='e')$('dlg').close();toast('Connect TMDB first, then try again');location.hash='setup';go();$('kKey').focus({preventScroll:true})}
 }
 async function posters(x){
   const t=$(x+'Title').value.trim(),box=$(x+'Alts');if(!t)return $(x+'Title').focus();if(!linked(x))return;
