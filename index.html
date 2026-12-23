@@ -258,7 +258,7 @@ const day=(s,o)=>{const d=new Date(s+'T12:00');return isNaN(d)?'No date':d.toLoc
 const len=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m';
 const key=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const FILTERS=['fGenre','fMins','fWhere','fDecade','fDirector','fMine'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','ePoster','eTmdb','eSvc','eNote','eDate'],FORM=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','aPoster','aTmdb','aSvc'],ADD=[...FORM,'bulk'];
-const SORTS={want:[['added','Newest added'],['old','Oldest added'],['title','Title A to Z'],['director','Director A to Z'],['mins','Shortest first']],seen:[['date','Last watched'],['rating','Highest rated'],['title','Title A to Z'],['director','Director A to Z']]};
+const SORTS={want:[['added','Newest added'],['old','Oldest added'],['title','Title A to Z'],['director','Director A to Z'],['mins','Shortest first']],seen:[['date','Last watched'],['rating','Highest rated'],['low','Lowest rated'],['title','Title A to Z'],['director','Director A to Z']]};
 let col=null,movies=[],ready=false,tab='want',pick=store.get('pick'),spinning=false,dlg=null,stars=0,undo=null,toastT=0,problem='';
 const saved={};for(const f of FILTERS)saved[f]=store.get(f);
 const want=()=>movies.filter(m=>m.status!=='seen'),seen=()=>movies.filter(m=>m.status==='seen');
@@ -461,7 +461,8 @@ const bare=t=>String(t).trim().replace(/^(?:the|an?)\s+(?=\S)/i,'');
 // Directors sort by the first one's last name, then by year; movies without a director go last
 const surname=m=>{const w=String(m.director||'').split(',')[0].trim().replace(/\s+(jr|sr|ii|iii|iv)\.?$/i,'').split(/\s+/);return w.length>1?w.at(-1)+' '+w.slice(0,-1).join(' '):w[0]};
 const CMP={director:(a,b)=>{const x=surname(a),y=surname(b);return !x-!y||x.localeCompare(y)||(+a.year||9999)-(+b.year||9999)||CMP.title(a,b)},added:(a,b)=>(b.added||0)-(a.added||0),old:(a,b)=>(a.added||0)-(b.added||0),title:(a,b)=>bare(a.title).localeCompare(bare(b.title)),mins:(a,b)=>(+a.mins||1e4)-(+b.mins||1e4),
-  date:(a,b)=>String(b.watchedOn||'').localeCompare(String(a.watchedOn||''))||(b.seenAt||0)-(a.seenAt||0),rating:(a,b)=>(b.rating||0)-(a.rating||0)};
+  date:(a,b)=>String(b.watchedOn||'').localeCompare(String(a.watchedOn||''))||(b.seenAt||0)-(a.seenAt||0),// Movies without a rating come after the rated ones, latest first
+  rating:(a,b)=>(b.rating||0)-(a.rating||0)||CMP.date(a,b),low:(a,b)=>!+a.rating-!+b.rating||(a.rating||0)-(b.rating||0)||CMP.date(a,b)};
 const btn=(a,m,t,c='text')=>`<button class="${c}" data-a="${a}" data-id="${esc(m.id)}" aria-label="${esc(t+': '+m.title)}">${t}</button>`;
 const quarter=n=>Math.min(5,Math.max(0,Math.round((+n||0)*4)/4));
 const starRow=r=>[0,1,2,3,4].map(i=>`<span class="star" style="--p:${Math.min(1,Math.max(0,r-i))*100}%"></span>`).join('');
@@ -486,7 +487,10 @@ function list(){
   if(!ready)out=`<p class="empty">${esc(problem||'Opening your list…')}</p>`;
   else if(!src.length)out=tab==='want'?'<p class="empty"><b>Your watch list is empty</b>Tap Add to look up a movie, or to paste a list you already keep somewhere.</p>':'<p class="empty"><b>Nothing watched yet</b>When you mark a movie as watched, it’s kept here with the date, your rating and your notes.</p>';
   else if(!rows.length)out='<p class="empty">No movies match your search.</p>';
-  else if(by==='date'){let last=null;for(const m of rows){const k=m.watchedOn?day(m.watchedOn,{month:'long',year:'numeric'}):'No date';if(k!==last){out+=(last===null?'':'</ul>')+`<h2 class="month">${esc(k)}</h2><ul class="${APP?'p':''}">`;last=k}out+=item(m)}out+='</ul>'}
+  else if(['date','rating','low'].includes(by)){
+    const n=rows.filter(m=>+m.rating).length,part=by==='date'?m=>m.watchedOn?day(m.watchedOn,{month:'long',year:'numeric'}):'No date':m=>+m.rating?`Rated (${n})`:`Not rated yet (${rows.length-n})`;
+    let last=null;for(const m of rows){const k=part(m);if(k!==last){out+=(last===null?'':'</ul>')+`<h2 class="month">${esc(k)}</h2><ul class="${APP?'p':''}">`;last=k}out+=item(m)}out+='</ul>';
+  }
   else out=`<ul class="${APP?'p':''}">`+rows.map(item).join('')+'</ul>';
   const f=document.activeElement?.dataset||{},a=f.a,id=f.id;
   if($('list')._h!==out){$('list').innerHTML=out;$('list')._h=out;if(a)[...$('list').querySelectorAll('button')].find(b=>b.dataset.a===a&&b.dataset.id===id)?.focus()}
