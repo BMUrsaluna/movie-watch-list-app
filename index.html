@@ -50,6 +50,7 @@ h1{font-size:20px;font-weight:700}
 #seen{background:#fff;color:#8d0b18}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:860px;margin:18px auto 0}
 .filters select,.filters button{width:100%;padding:8px 12px;border:1.5px solid #e0808a;background:#4d050c;color:#fff;color-scheme:dark}
+.filters .wide2{grid-column:span 2}
 .filters button{font-weight:400;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .filters span.lb{display:grid;gap:4px;font-size:14px;font-weight:600}.filters span.lb button{font-size:16px}
 .on1{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:8px;font-size:16px}.on1 input{width:22px;height:22px;min-height:0;accent-color:var(--bulb)}
@@ -170,12 +171,11 @@ nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:63p
   <div class="board" id="board"><div class="face" id="face"><i class="drape l"></i><i class="drape r"></i><span class="pst" id="bill" hidden></span><p id="title">What are we watching?</p><p id="sub">Opening your list…</p><div id="trio" hidden></div></div></div>
   <div class="acts"><button id="pick" disabled>Pick a movie</button><button id="seen" hidden>Mark as watched</button><button id="three" class="also" disabled>Pick from three</button><button id="about" class="also" hidden>About this movie</button></div>
   <div class="filters">
+   <label class="wide2">Where to watch<select id="fWhere"></select></label>
    <span class="lb"><span id="gLab">Genre</span><button type="button" id="fGenre" aria-labelledby="gLab fGenre"></button></span>
    <label>Length<select id="fMins"><option value="">Any length</option><option value="90">Up to 1h 30m</option><option value="120">Up to 2h</option><option value="150">Up to 2h 30m</option></select></label>
-   <label>Where<select id="fWhere"></select></label>
    <label>Decade<select id="fDecade"></select></label>
    <label>Director<select id="fDirector"></select></label>
-   <label id="myBox" hidden>Services<select id="fMine"><option value="">All services</option><option value="1">Only mine</option></select></label>
   </div>
   <p id="pool"></p>
   <button type="button" class="text" id="clear" hidden>Clear filters</button>
@@ -214,7 +214,7 @@ nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:63p
    <div class="row"><label>Country for streaming services<select id="cc"></select></label></div>
    <div class="go"><button type="button" id="lFill">Fill in missing details</button><button type="button" class="quiet" id="lCheck" hidden></button><button type="button" class="quiet" id="lSvc">Refresh streaming services</button><button type="button" class="text" id="kOff">Remove key</button></div></div>
   <p class="fine">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability is from JustWatch.</p></section>
- <section id="mine"><h2>My services</h2><p>Tick what you have. Then set Services to “Only mine” on the Pick page to draw only from movies you can watch there.</p><div class="checks" id="mList" role="group" aria-label="My services"></div></section>
+ <section id="mine"><h2>My services</h2><p>Tick what you have. Then choose “My services” under Where to watch on the Pick page to draw from all of them at once. You can also pick any single service there, ticked or not.</p><div class="checks" id="mList" role="group" aria-label="My services"></div></section>
  <section id="lb"><h2>Import from Letterboxd</h2><p>Bring in your watchlist, plus what you’ve watched with dates, ratings and reviews.</p>
   <ol><li>On the Letterboxd website, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Settings, then Data</a>, and export your data.</li><li>Choose the zip file you get here. You can also choose the .csv files inside it.</li></ol>
   <button type="button" class="quiet" id="lbGo">Choose the file</button><input type="file" id="lbFile" accept=".zip,.csv,application/zip,text/csv" aria-label="Letterboxd export" multiple hidden></section>
@@ -259,7 +259,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const day=(s,o)=>{const d=new Date(s+'T12:00');return isNaN(d)?'No date':d.toLocaleDateString(undefined,o)};
 const len=m=>m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m';
 const key=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const FILTERS=['fGenre','fMins','fWhere','fDecade','fDirector','fMine'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','ePoster','eTmdb','eSvc','eNote','eDate'],FORM=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','aPoster','aTmdb','aSvc'],ADD=[...FORM,'bulk'];
+const FILTERS=['fGenre','fMins','fWhere','fDecade','fDirector'],EDIT=['eTitle','eDirector','eYear','eMins','eGenre','eWhere','ePoster','eTmdb','eSvc','eNote','eDate'],FORM=['aTitle','aDirector','aYear','aGenre','aMins','aWhere','aPoster','aTmdb','aSvc'],ADD=[...FORM,'bulk'];
 const SORTS={want:[['added','Newest added'],['old','Oldest added'],['title','Title A to Z'],['director','Director A to Z'],['mins','Shortest first']],seen:[['date','Last watched'],['rating','Highest rated'],['low','Lowest rated'],['title','Title A to Z'],['director','Director A to Z']]};
 let col=null,movies=[],ready=false,tab='want',scored=store.get('scored'),pick=store.get('pick'),spinning=false,dlg=null,stars=0,undo=null,toastT=0,problem='';
 const saved={};for(const f of FILTERS)saved[f]=store.get(f);
@@ -306,11 +306,13 @@ $('nSet').hidden=!window.movieStore;addEventListener('hashchange',go);go();
 // Marquee
 const crew=m=>String(m.director||'').split(',').map(x=>x.trim()).filter(Boolean),decade=m=>/^\d{4}$/.test(m.year||'')?String(m.year).slice(0,3)+'0':'';
 const setOf=f=>new Set(saved[f].split(',').filter(Boolean));
+const MINE='*mine',onMine=(m,s=mySvc())=>places(m.where).some(x=>s.has(key(x)));
+if(store.get('fMine')){if(!saved.fWhere)keepFilter('fWhere',MINE);store.set('fMine','')} // this used to be a separate menu
 const mySvc=()=>new Set(ids('mysvc').map(key));
 function pool(){
-  const g=setOf('fGenre'),mine=saved.fMine&&mySvc();
-  return want().filter(m=>(!g.size||genres(m.genre).some(x=>g.has(key(x))))&&(!saved.fMins||(m.mins&&+m.mins<=+saved.fMins))&&(!saved.fWhere||places(m.where).some(x=>key(x)===saved.fWhere))
-    &&(!saved.fDecade||decade(m)===saved.fDecade)&&(!saved.fDirector||crew(m).some(x=>key(x)===saved.fDirector))&&(!mine||places(m.where).some(x=>mine.has(key(x)))));
+  const g=setOf('fGenre'),mine=saved.fWhere===MINE&&mySvc();
+  return want().filter(m=>(!g.size||genres(m.genre).some(x=>g.has(key(x))))&&(!saved.fMins||(m.mins&&+m.mins<=+saved.fMins))&&(!saved.fWhere||mine||places(m.where).some(x=>key(x)===saved.fWhere))
+    &&(!saved.fDecade||decade(m)===saved.fDecade)&&(!saved.fDirector||crew(m).some(x=>key(x)===saved.fDirector))&&(!mine||onMine(m,mine)));
 }
 function face(t,s,m){
   const pic=m&&src(m.poster,'w342');$('bill').hidden=!pic;$('face').classList.toggle('art2',!!pic);if(pic&&$('bill')._p!==pic){$('bill').innerHTML=art(m.poster,t,'w342').replace(' loading="lazy"','');$('bill')._p=pic}
@@ -428,8 +430,9 @@ for(const x of ['a','e']){
 }
 const tally=of=>[...new Map(want().flatMap(of).map(x=>[key(x),x]))];
 function options(){
-  const by=(a,b)=>a[1].localeCompare(b[1]),last=x=>surname({director:x[1]});
-  for(const [f,all,o] of [['fWhere','Anywhere',tally(m=>places(m.where)).sort(by)],['fDecade','Any',tally(m=>decade(m)||[]).sort((a,b)=>b[0]-a[0]).map(([v])=>[v,v+'s'])],['fDirector','Any',tally(crew).sort((a,b)=>last(a).localeCompare(last(b)))]]){
+  const by=(a,b)=>a[1].localeCompare(b[1]),last=x=>surname({director:x[1]}),W=want(),svc=mySvc(),at={};
+  for(const m of W)for(const v of new Set(places(m.where).map(key)))at[v]=(at[v]||0)+1;
+  for(const [f,all,o] of [['fWhere','Anywhere',[...(APP?[[MINE,`My services (${W.filter(m=>onMine(m,svc)).length})`]]:[]),...[...new Map([...KINDS.Where.base,...W.flatMap(m=>places(m.where))].map(x=>[key(x),x]))].sort(by).map(([v,t])=>[v,`${t} (${at[v]||0})`])]],['fDecade','Any',tally(m=>decade(m)||[]).sort((a,b)=>b[0]-a[0]).map(([v])=>[v,v+'s'])],['fDirector','Any',tally(crew).sort((a,b)=>last(a).localeCompare(last(b)))]]){
     if(ready&&saved[f]&&!o.some(x=>x[0]===saved[f]))keepFilter(f,'');
     const h='<option value="">'+all+'</option>'+o.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
     if($(f)._h!==h){$(f).innerHTML=h;$(f)._h=h}
@@ -441,7 +444,7 @@ function options(){
   const h=g.map(([v,t],i)=>`<label><input type="checkbox" id="g${i}" value="${esc(v)}">${esc(t)}</label>`).join('')||'<p style="grid-column:1/-1">None of your movies have a genre yet. Fill them in from Settings.</p>';
   if($('gList')._h!==h){$('gList').innerHTML=h;$('gList')._h=h}
   for(const c of $('gList').querySelectorAll('input'))c.checked=on.has(c.value);
-  $('fMins').value=saved.fMins;$('fMine').value=saved.fMine;$('myBox').hidden=!APP;
+  $('fMins').value=saved.fMins;
   checks('a');checks('e');
   $('directors').innerHTML=uniq('director').map(x=>`<option value="${esc(x)}">`).join('');
   const mine=mySvc(),all=[...new Map([...KINDS.Where.base,...movies.flatMap(m=>places(m.where)),...ids('mysvc')].map(x=>[key(x),x])).values()].filter(x=>!['In theaters','Rent or buy'].includes(x));
@@ -451,14 +454,14 @@ function options(){
 }
 function keepFilter(f,v){saved[f]=v;store.set(f,v)}
 for(const f of FILTERS)if(f!=='fGenre')$(f).onchange=()=>{
-  if(f==='fMine'&&$(f).value&&!mySvc().size){$(f).value='';toast('Tick the services you have first');location.hash='setup';go();return $('mine').scrollIntoView()}
+  if($(f).value===MINE&&!mySvc().size){$(f).value=saved[f];toast('Tick the services you have first');location.hash='setup';go();return $('mine').scrollIntoView()}
   keepFilter(f,$(f).value);marquee();
 };
 $('fGenre').onclick=()=>$('gd').showModal();$('gDone').onclick=()=>$('gd').close();
 $('gList').onchange=()=>{keepFilter('fGenre',[...$('gList').querySelectorAll('input:checked')].map(c=>c.value).join(','));options();marquee()};
 $('gNone').onclick=()=>{keepFilter('fGenre','');options();marquee();$('gd').close()};
 $('clear').onclick=()=>{for(const f of FILTERS)keepFilter(f,'');options();marquee()};
-$('mList').onchange=()=>{keep('mysvc',[...$('mList').querySelectorAll('input:checked')].map(c=>c.value));if(!mySvc().size)keepFilter('fMine','');options();marquee()};
+$('mList').onchange=()=>{keep('mysvc',[...$('mList').querySelectorAll('input:checked')].map(c=>c.value));if(!mySvc().size&&saved.fWhere===MINE)keepFilter('fWhere','');options();marquee()};
 
 // Lists
 const bare=t=>String(t).trim().replace(/^(?:the|an?)\s+(?=\S)/i,'');
